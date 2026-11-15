@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>붕당에서 살아남기</title>
+<meta name="theme-color" content="#1d1b18">
+<style>
+  :root { --bg:#1d1b18; --panel:#2a2723; --ink:#f1ece2; --dim:#b8ae9c; --acc:#c8553d; --acc2:#3d7ec8; --line:#4a453d; --me:#f0c674; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif; }
+  #app { max-width:820px; margin:0 auto; padding:16px; min-height:100vh; display:flex; flex-direction:column; gap:10px; }
+  .top { display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--dim); }
+  .top button { font-size:14px; padding:6px 12px; }
+  .stage { position:relative; width:100%; aspect-ratio:2/1; max-height:46vh; border-radius:10px; overflow:hidden; background:#000; }
+  .stage > svg, .stage .bgimg, .bgl svg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .bgs { position:absolute; inset:0; z-index:0; }
+  .bgl { position:absolute; inset:0; opacity:0; transition:opacity .5s ease; }
+  .bgl.in { opacity:1; }
+  .stage .badge { position:absolute; left:10px; top:10px; background:#000a; color:#fff; font-size:14px; padding:5px 10px; border-radius:6px; z-index:3; }
+  .stage .badge:empty { display:none; }
+  .stage .badge small { color:#ddd; margin-left:6px; }
+  .chars { position:absolute; left:14%; right:2%; bottom:0; height:74%; display:flex; justify-content:space-evenly; align-items:flex-end; z-index:2; opacity:0; transition:opacity .35s ease; }
+  .chars.in { opacity:1; }
+  .chars .me-fig { position:absolute; left:-12%; bottom:0; height:84%; }
+  /* 교실 장면: 주인공(학생) 혼자 크게 */
+  .stage.classroom .chars { height:96%; }
+  .stage.classroom .chars .me-fig { left:43%; transform:translateX(-50%); height:100%; }
+  .top .tools { display:flex; gap:6px; }
+  .stage.warp::after { content:""; position:absolute; inset:0; background:#fff; z-index:5; animation:warp .7s ease forwards; pointer-events:none; }
+  @keyframes warp { 0% { opacity:0 } 35% { opacity:1 } 100% { opacity:0 } }
+  .fig { height:100%; transition:opacity .25s, filter .25s; filter:drop-shadow(0 0 1.5px #fff5) drop-shadow(0 4px 6px #0008); }
+  .stage .shade { position:absolute; left:0; right:0; bottom:0; height:45%; background:linear-gradient(transparent, #0006); z-index:1; }
+  /* 인물은 상반신만: 그림의 윗부분(약 55%)만 보이게 자른다 */
+  .fw { position:relative; height:100%; aspect-ratio:600/740; overflow:hidden; transition:opacity .25s, filter .25s; filter:drop-shadow(0 0 1.5px #fff5) drop-shadow(0 4px 6px #0008); }
+  .fw img, .fw svg { display:block; width:100%; height:auto; }
+  .fw .fig { filter:none; }
+  .fw .tag { position:absolute; left:50%; bottom:1%; transform:translateX(-50%); background:#f5ecd6; color:#2a1d0e; border:1.5px solid #6b4f2a; border-radius:5px;
+    font-size:clamp(10px,1.4vw,14px); font-weight:bold; padding:1px 8px; white-space:nowrap; }
+  .fw.dim { filter:brightness(.45) drop-shadow(0 4px 6px #0008); }
+  .fw.speak { filter:drop-shadow(0 0 10px #ffe9a8); }
+  .gender { display:flex; gap:10px; }
+  .gender button { flex:1; text-align:center; }
+  .gender button.on { border-color:var(--acc); background:#4a3a2c; }
+  .prev { font-size:14px; color:var(--dim); opacity:.7; line-height:1.5; min-height:42px; }
+  .prev div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .box { background:var(--panel); border-radius:10px; padding:18px; min-height:150px; font-size:18px; line-height:1.75; cursor:pointer; }
+  .who { font-size:14px; color:var(--dim); margin-bottom:6px; }
+  .me { color:var(--me); }
+  .hint { font-size:13px; color:var(--dim); text-align:right; margin-top:8px; }
+  .foot { font-size:13px; color:var(--dim); border-top:1px solid var(--line); margin-top:10px; padding-top:8px; line-height:1.6; }
+  .foot b { color:var(--ink); }
+  .term { border-bottom:2px dotted var(--me); position:relative; cursor:help; }
+  .term .tip { display:none; position:absolute; left:0; bottom:130%; width:min(280px,80vw); background:#000d; color:#fff; font-size:14px; line-height:1.5; padding:10px; border-radius:8px; z-index:5; }
+  .term:hover .tip, .term:focus .tip, .term.open .tip { display:block; }
+  .choices { display:flex; flex-direction:column; gap:10px; }
+  .choices .q { font-size:17px; line-height:1.6; margin-bottom:4px; background:var(--panel); padding:14px; border-radius:10px; }
+  button { font:inherit; font-size:17px; padding:14px; border-radius:8px; border:1px solid var(--line); background:#35312b; color:var(--ink); cursor:pointer; text-align:left; }
+  button:hover { border-color:var(--acc); }
+  input, textarea { font:inherit; font-size:18px; padding:12px; border-radius:8px; border:1px solid var(--line); background:#35312b; color:var(--ink); width:100%; }
+  textarea { font-size:14px; height:160px; }
+  .bar { height:26px; border-radius:6px; overflow:hidden; display:flex; font-size:13px; margin:4px 0 12px; }
+  .bar div { display:flex; align-items:center; justify-content:center; color:#fff; white-space:nowrap; }
+  h1,h2,h3 { margin:6px 0; }
+  .card { background:var(--panel); border-radius:10px; padding:16px; line-height:1.7; }
+  ul { margin:6px 0; padding-left:20px; }
+  details { background:#35312b; border-radius:8px; padding:10px 14px; margin:8px 0; }
+  summary { cursor:pointer; font-weight:bold; }
+  .note { font-size:13px; color:var(--dim); }
+  .flash { animation:fl .6s; } @keyframes fl { 0%{background:#fff} 100%{background:var(--panel)} }
+  #log { position:fixed; inset:0; background:#000c; display:none; z-index:10; }
+  #log .in { max-width:760px; margin:24px auto; background:var(--panel); border-radius:12px; padding:16px; height:calc(100vh - 48px); display:flex; flex-direction:column; }
+  #log .list { overflow-y:auto; flex:1; line-height:1.7; font-size:16px; }
+  #log .list p { margin:0 0 10px; }
+  #log .pick { color:var(--acc); }
+  button, .box, .term { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+
+  /* ===================== 휴대폰 (세로 화면) ===================== */
+  @media (max-width: 700px) {
+    #app { padding:8px 8px calc(8px + env(safe-area-inset-bottom)); gap:8px; min-height:100dvh; }
+    .top button { font-size:13px; padding:6px 10px; }
+    /* 장면은 화면 절반 높이로 크게, 배경 사진은 가운데를 잘라 쓴다 */
+    .stage { aspect-ratio:auto; height:50dvh; max-height:none; border-radius:8px; }
+    .stage .badge { font-size:12px; top:6px; left:6px; padding:4px 8px; }
+    .stage .badge small { display:block; margin:2px 0 0; }
+    /* 인물: 폭에 맞춰 크기를 정한다 (좁은 화면에서도 서로 겹치지 않게) */
+    .chars { left:22%; right:-2%; height:80%; justify-content:center; }
+    .fw { height:auto; flex:0 0 44%; max-width:none; margin:0 -7%; }
+    .chars .me-fig { left:-28%; width:36%; height:auto; max-width:none; margin:0; z-index:1; }
+    .fw.speak { z-index:2; }
+    .stage.classroom .chars { left:0; height:100%; }
+    .stage.classroom .chars .me-fig { left:50%; transform:translateX(-50%); width:66%; }
+    .fw .tag { font-size:11px; padding:0 6px; }
+    /* 직전 대사는 한 줄만 */
+    .prev { min-height:0; font-size:13px; }
+    .prev div:not(:last-child) { display:none; }
+    .box { font-size:16.5px; line-height:1.65; padding:14px; min-height:110px; }
+    .choices { gap:8px; }
+    .choices .q { font-size:16px; padding:12px; }
+    button { font-size:16px; padding:13px; }
+    /* 용어 설명 말풍선은 화면 가운데 위쪽에 고정 */
+    .term .tip { position:fixed; left:5vw; right:5vw; top:16vh; bottom:auto; width:auto; font-size:15px; }
+    #log .in { margin:8px; height:calc(100dvh - 16px); }
+    .card { padding:14px; }
+    h1 { font-size:24px; } h2 { font-size:20px; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="log"><div class="in"><div class="top"><b style="color:var(--ink);font-size:17px">이전 대화</b><button id="logx">닫기 ✕</button></div><div class="list" id="loglist"></div></div></div>
+<script>
+// =====================================================================
+// 교사용 설정 1: 용어집 ([[낱말]]로 표시하면 말풍선과 각주가 뜬다)
+// 주의: 설명에 붕당 이름을 쓰지 않는다.
+// =====================================================================
+const GLOSSARY = {
+  "사림": "지방에서 성리학을 공부하며 성장한 선비 세력. 선조 때부터 조정을 이끌었다.",
+  "이조 전랑": "관리 인사를 맡은 이조의 실무 관리. 벼슬은 높지 않지만, 언론을 맡은 관리를 추천하고 자기 후임을 정할 수 있어 매우 중요한 자리였다.",
+  "외척": "왕비나 왕의 어머니 쪽 친척.",
+  "역모": "왕을 몰아내려는 반역 계획.",
+  "기축옥사": "1589년(기축년) 정여립 역모 사건으로 시작해 3년 가까이 이어진 대규모 처벌 사건. 많은 선비가 목숨을 잃었다.",
+  "건저의": "세자를 정하자고 왕에게 건의한 일.",
+  "후금": "만주의 여진족이 세운 나라. 뒷날 이름을 청으로 바꾼다.",
+  "명": "당시 중국의 왕조. 임진왜란 때 조선에 군대를 보내 도왔다.",
+  "폐모살제": "어머니(대비)를 폐하고 동생(영창대군)을 죽인 일.",
+  "대비": "왕의 어머니, 또는 앞선 왕의 왕비.",
+  "상복": "가족이 죽었을 때 슬픔을 나타내려고 입는 옷. 죽은 사람과의 관계에 따라 입는 기간이 달랐다.",
+  "예법": "예의와 의식에 관한 규칙. 조선에서는 정치만큼 중요하게 여겼다.",
+  "국조 전례": "조선 나라에서 정해 둔 예법 규정. 왕실의 장례와 상복 기간 등이 적혀 있었다.",
+  "사대부":"학문을 닦고 벼슬을 하는 양반 선비 계층.",
+  "적장자": "정식 왕비가 낳은 맏아들.",
+  "유배": "죄인을 먼 곳으로 보내 그곳에서만 살게 하는 형벌.",
+  "영의정": "조정에서 가장 높은 벼슬. 오늘날의 국무총리와 비슷하다.",
+  "유악": "기름을 먹여 비가 새지 않게 만든 천막. 왕실에서 쓰는 물건이었다.",
+  "서자": "양반과 첩 사이에서 태어난 아들.",
+  "환국": "집권 세력이 하루아침에 한꺼번에 바뀌는 일. 숙종 때 여러 번 일어났다.",
+  "원자": "왕의 맏아들로, 아직 세자로 정해지기 전의 왕자.",
+  "상소": "신하나 선비가 왕에게 올리는 글.",
+  "사약": "왕이 죄인에게 내려 마시게 하는 독약.",
+  "희빈": "왕의 후궁에게 주는 높은 지위.",
+};
+
+// =====================================================================
+// 교사용 설정 2: 유형별 결과 문구와 같은 계열의 역사 인물
+// =====================================================================
+const TYPES = {
+  "북인": { root:"동인", desc:"잘못된 것은 확실하게 바로잡아야 한다고 믿는 관리. 원칙을 위해 맞서는 일을 두려워하지 않는다.",
+    end:"임진왜란 뒤 광해군과 함께 전후 복구와 제도 개편을 이끌었다. 그러나 인조반정으로 몰락했다.",
+    people:[["김효원","동인","이조 전랑 문제로 심의겸과 맞서며 동인의 중심이 되었다."],["정인홍","북인","조식의 제자. 임진왜란 때 의병을 일으켰고, 광해군 때 북인을 이끌었다."]] },
+  "남인": { root:"동인", desc:"원칙은 지키되 상대에게 지나친 보복은 하지 않으려는 관리. 왕의 정통성과 예법을 중요하게 여긴다.",
+    end:"인조반정 뒤 서인과 함께 정치에 참여했다. 2차 예송에서 이겨 힘이 커졌지만, 환국을 거치며 결국 권력에서 밀려났다.",
+    people:[["김효원","동인","이조 전랑 문제로 심의겸과 맞서며 동인의 중심이 되었다."],["유성룡","남인","이황의 제자. 임진왜란 때 영의정으로 전쟁을 이끌고 『징비록』을 남겼다."],["허목","남인","예송에서 왕에게는 다른 예법이 적용되어야 한다고 주장했다."]] },
+  "노론": { root:"서인", desc:"원칙과 의리를 끝까지 지키려는 관리. 상대의 잘못에는 단호하다.",
+    end:"갑술환국 뒤 다시 정권을 잡았고, 이후 오랫동안 정국을 주도했다.",
+    people:[["심의겸","서인","이조 전랑 문제로 김효원과 맞서며 서인의 중심이 되었다."],["송시열","노론","서인의 대표 학자. 예송에서 1년 상복을 주장했고, 노론을 이끌었다."]] },
+  "소론": { root:"서인", desc:"원칙은 지키되 상대를 너그럽게 대하려는 관리. 갈등을 줄이는 길을 먼저 찾는다.",
+    end:"남인에 대한 온건한 처리를 주장하며 노론과 갈라섰다. 이후 노론과 경쟁하며 정치에 참여했다.",
+    people:[["심의겸","서인","이조 전랑 문제로 김효원과 맞서며 서인의 중심이 되었다."],["윤증","소론","송시열의 제자였으나 스승과 갈라서며 소론의 중심이 되었다."],["박세채","소론","숙종 때 붕당 사이의 대립을 줄이자는 탕평론을 주장했다."]] },
+};
+
+// =====================================================================
+// 교사용 설정 3: 결과 페이지 "내 선택, 실제 역사에서는?" (여기서만 붕당 이름이 나온다)
+// =====================================================================
+const HISTORY = {
+  1: { title:"1막 · 1575년 동서 분당", body:[
+    "김효원을 따르는 신진 사림은 그의 집이 한양 동쪽에 있어 '동인', 심의겸을 따르는 기성 사림은 집이 서쪽에 있어 '서인'이라 불렸다.",
+    "동인은 외척의 흔적을 강하게 청산하려 했고, 서인은 급격한 변화보다 기존 질서를 지키려 했다.",
+    "동인은 이황·조식·서경덕의 학문을, 서인은 이이·성혼의 학문을 이었다.",
+    "이이는 \"두 사람 모두 바른 선비이고, 흑백을 가를 일이 아니다\"라며 양쪽을 화해시키려 했다. 양쪽 모두 나름의 명분과 원칙이 있었다."]},
+  2: { title:"2막 · 기축옥사와 동인의 분열", body:[
+    "정여립은 동인이었고, 조사를 맡은 정철은 서인이었다. 기축옥사로 많은 동인 선비가 희생되었다.",
+    "건저의 사건으로 정철과 서인이 쫓겨나자, 동인은 서인을 어떻게 처리할지를 두고 갈라졌다.",
+    "강하게 벌하자는 쪽은 '북인', 온건하게 대하자는 쪽은 '남인'이 되었다.",
+    "임진왜란 뒤에는 북인이 광해군과 함께 정국을 이끌었다."]},
+  3: { title:"3막 · 광해군과 인조반정", body:[
+    "광해군과 북인 정권은 전후 복구와 제도 개편을 추진하고, 명과 후금 사이에서 중립 외교를 펼쳤다.",
+    "서인은 중립 외교와 폐모살제를 문제 삼아 1623년 광해군을 몰아내고 인조를 세웠다(인조반정). 북인은 몰락했다.",
+    "이후 서인이 정국을 이끌고 남인 일부가 참여하며, 두 붕당이 서로 비판하며 공존했다."]},
+  4: { title:"4막 · 예송", body:[
+    "1차 예송(1659): 서인(송시열)은 1년, 남인(허목)은 3년을 주장했다. 서인의 주장이 받아들여졌다.",
+    "2차 예송(1674): 서인은 9개월, 남인은 1년을 주장했다. 남인의 주장이 받아들여졌다.",
+    "서인은 '왕실도 사대부와 같은 예'를, 남인은 '왕에게는 왕의 예'를 중시했다.",
+    "예송은 효종의 정통성을 둘러싼 학문적 논쟁에서 시작해 점차 붕당 사이의 정치적 대립으로 번졌다."]},
+  5: { title:"5막 · 환국과 탕평론", body:[
+    "경신환국(1680): 허적의 유악 사건과 역모 고발로 남인이 쫓겨나고 서인이 집권했다.",
+    "쫓겨난 남인을 어떻게 처리할지를 두고 서인은 강경한 '노론'과 온건한 '소론'으로 나뉘었다.",
+    "기사환국(1689): 원자 책봉에 반대한 서인이 쫓겨나고 송시열은 사약을 받았다. 남인이 집권하고 인현왕후가 폐위되었다.",
+    "갑술환국(1694): 남인이 쫓겨나고 서인이 돌아왔다. 인현왕후가 복위하고 장씨는 희빈으로 내려갔다.",
+    "환국이 거듭되며 상대를 인정하지 않고 한 붕당이 권력을 독차지하는 일당 전제화가 나타났다. 숙종 말에는 이를 바로잡자는 탕평론이 나왔다."]},
+};
+
+// =====================================================================
+// 대본
+// n=내레이션, m=나(속마음), s=장면 표시, c=선택, if=조건, flash=화면 번쩍
+// 선택지: e/w = 계열(동인/서인 계열), h/m = 태도(강경/온건), v = 가치관 요약, side = 결과 페이지에서 공개할 쪽
+// =====================================================================
+const N = t => ({k:"n", t}), M = t => ({k:"m", t}), S = (b,d) => ({k:"s", b, d}), F = {k:"flash"};
+// 화면 전환: 배경(bg)과 등장인물(cast)을 바꾼다. 주인공 실루엣은 자동으로 왼쪽에 선다. 배경 키와 인물 이름은 아래 BGS·CAST 참고.
+const V = (bg, cast = []) => ({k:"v", bg, cast});
+// 내 의견과 실제 결정 비교: 선택 id에서 실제 결정과 같은 선택지 번호(0=A, 1=B)를 고르면 same, 아니면 diff
+const CMP = (id, real, same, diff) => ({k:"if", label:`${id}에서 ${"AB"[real]}를 골랐으면 (실제 결정과 같음)`, test: R => R[id] === real, then: same, else: diff});
+const SCRIPT = [
+  S("교실","6교시 한국사 시간"), V("classroom"),
+  N("6교시 한국사 시간. 선생님 목소리가 점점 멀어진다."),
+  M("붕당…? 이름이 다 비슷해서 하나도 안 외워져. 졸려…"),
+  F,
+  S("조정","붉은 관복을 입은 관리들"), V("court", ["옆자리 관리"]),
+  N("눈을 떠 보니 넓은 마루 위다. 붉은 관복을 입은 사람들이 줄지어 앉아 있다. 내 몸에도 관복이 입혀져 있다."),
+  N("옆자리 관리가 낮게 속삭인다. \"{이름} 공, 회의 중에 졸면 어찌하오.\""),
+  M("공…? 나 지금 조선 관리가 된 거야?"),
+  N("1575년, 조선 선조 8년. 한양의 조정."),
+
+  // ---------------- 1막 ----------------
+  S("1막 · 1575년","인사권을 둘러싼 다툼"), V("court", ["김효원", "옆자리 관리", "심의겸"]),
+  N("조정에 들어온 지 며칠. 관리들 사이에 묘한 긴장이 흐른다. 관리를 추천하는 중요한 자리, [[이조 전랑]]을 두고 말이 많다."),
+  N("젊은 관리 김효원은 \"권세 있는 집안이 인사를 좌우하던 시절은 끝나야 한다\"고 말한다. 그를 따르는 젊은 [[사림]]이 많다."),
+  N("원로 관리 심의겸은 왕비의 동생, 곧 [[외척]]이다. 하지만 오래전부터 사림을 감싸 온 사람이기도 해서, 그를 믿고 따르는 선배 관리들도 많다."),
+  M("학교로 치면… 새로 온 패기 넘치는 후배들 vs 학교를 지켜 온 선배들?"),
+  {k:"c", id:"1-1", act:1, q:"회의가 끝나고, 옆자리 관리가 조용히 묻는다. \"{이름} 공, 외척이 권세를 부리던 시절의 흔적을 어찌해야 한다고 보시오?\"",
+    o:[{t:"\"잘못된 것은 지금 바로잡아야 합니다. 미루면 그대로 굳어 버립니다.\"", e:1, h:1, v:"잘못은 지금 바로잡는다", side:"동인의 생각"},
+       {t:"\"급하게 바꾸면 탈이 납니다. 안정을 지키며 천천히 고쳐야 합니다.\"", w:1, m:1, v:"안정을 지키며 천천히 고친다", side:"서인의 생각"}]},
+  N("며칠 뒤, 심의겸의 동생이 이조 전랑 후보에 올랐다는 소식이 돈다. 김효원은 \"외척 집안에 인사권을 줄 수는 없다\"며 반대하고 나섰다."),
+  M("외척 집안이라 안 된다는 말도, 동생은 동생일 뿐이라는 말도 둘 다 일리가 있네."),
+  {k:"c", id:"1-2", act:1, q:"관리들의 눈이 {이름}에게 쏠린다. \"공의 생각은 어떻소?\"",
+    o:[{t:"\"중요한 자리일수록 배경이 깨끗한 사람이 맡아야 합니다.\"", e:1, h:1, v:"자리에는 깨끗한 배경이 먼저", side:"동인의 생각"},
+       {t:"\"집안이 아니라 그 사람의 능력을 보고 뽑아야 합니다.\"", w:1, m:1, v:"집안보다 능력", side:"서인의 생각"}]},
+  V("court", ["선조"]),
+  N("결국 왕은 어느 쪽 손도 들어 주지 않았다. \"조정을 시끄럽게 했다\"며 김효원과 심의겸을 모두 지방으로 보냈다."),
+  V("court", ["관리들", "관리들 "]),
+  N("하지만 관리들은 이미 두 무리로 나뉘어 서로를 곁눈질하고 있다."),
+  M("둘 다 나쁜 사람 같지는 않은데… 왜 벌써 편이 갈린 느낌이지?"),
+  N("바닥이 흔들린다. 시간이 빨리 감긴다."),
+  F,
+
+  // ---------------- 2막 ----------------
+  S("2막 · 1589~1591년","피바람이 부는 조정"), V("court", ["정철"]),
+  N("14년 뒤. {이름}은(는) 여전히 조정의 관리다."),
+  N("전라도의 정여립이 [[역모]]를 꾀했다는 보고가 올라왔다. 조사를 맡은 대신은 정철이다."),
+  N("조사는 끝없이 커졌다. 정여립과 편지 한 통 주고받은 사람도, 이름이 한 번 오르내린 사람도 잡혀갔다. 훗날 사람들은 이 일을 [[기축옥사]]라 부른다."),
+  V("court"),
+  N("어제 복도에서 인사를 나누던 관료가 오늘 아침 끌려갔다."),
+  V("night_house"),
+  N("밤늦게, 그 관료의 늙은 어머니가 흐느끼는 소리가 창문 밖으로 들린다."),
+  M("…무슨 말을 해야 할지 모르겠다."),
+  V("court", ["선조"]),
+  {k:"c", id:"2-1", act:2, q:"다음 날 조정. 왕이 관리들에게 묻는다. \"조사를 더 넓혀야 하겠는가?\"",
+    o:[{t:"\"나라를 뒤엎으려 한 일입니다. 작은 의심도 끝까지 밝혀야 합니다.\"", h:1, v:"작은 의심도 끝까지 밝힌다", side:"강경한 태도"},
+       {t:"\"억울한 사람이 한 명도 없어야 합니다. 확실한 증거가 있는 사람만 조사해야 합니다.\"", m:1, v:"억울한 사람이 없어야 한다", side:"온건한 태도"}]},
+  CMP("2-1", 0,
+    [N("{이름}의 의견대로, 왕은 조사를 더 넓히라고 명했다. 조사는 3년 가까이 이어졌고, 많은 선비가 목숨을 잃었다."),
+     N("끌려간 그 관료의 소식은 끝내 들려오지 않았다.")],
+    [N("{이름}의 의견과는 다르게, 왕은 조사를 더 넓히라고 명했다. 왕을 몰아내려 한 죄는 나라를 뒤흔드는 일이라, 의심받는 사람은 모두 조사해야 한다는 목소리가 더 컸다."),
+     N("조사는 3년 가까이 이어졌고, 많은 선비가 목숨을 잃었다. 끌려간 그 관료의 소식은 끝내 들려오지 않았다.")]),
+  V("court", ["정철", "선조"]),
+  N("2년 뒤, 1591년. 이번에는 정철이 왕에게 세자를 정하자고 건의했다([[건저의]]). 왕은 크게 노했고, 정철은 하루아침에 쫓겨났다."),
+  M("조사를 지휘하던 사람이 이제 쫓겨나는 쪽이 됐네…"),
+  V("court", ["관리들"]),
+  {k:"c", id:"2-2", act:2, q:"조정이 다시 술렁인다. 정철과 함께 조사에 앞장섰던 사람들은 어떻게 해야 하는가? 관리들이 {이름}의 대답을 기다린다.",
+    o:[{t:"\"그 많은 죽음에 함께한 사람들도 책임을 져야 합니다.\"", h:1, v:"함께한 사람도 책임진다", side:"북인의 생각 (강경)"},
+       {t:"\"책임은 정철까지만 묻습니다. 보복이 보복을 부르는 고리를 끊어야 합니다.\"", m:1, v:"보복의 고리를 끊는다", side:"남인의 생각 (온건)"}]},
+  CMP("2-2", 0,
+    [N("{이름}의 의견대로, 정철과 함께 조사에 앞장섰던 관리들도 먼 변방으로 [[유배]]되었다.")],
+    [N("{이름}의 의견과는 다르게, 정철과 함께 조사에 앞장섰던 관리들도 먼 변방으로 [[유배]]되었다. 옥사로 가족과 동료를 잃은 관리들의 분노가 그만큼 컸다.")]),
+  N("그런데 이 일을 두고 관리들 사이에서도 \"더 엄하게 벌해야 한다\"는 목소리와 \"이 정도면 됐다\"는 목소리가 갈라지기 시작했다."),
+  N("바닥이 흔들린다. 시간이 다시 감긴다."),
+  F,
+
+  // ---------------- 3막 (점수 없음) ----------------
+  S("3막 · 1618~1623년","두 강대국 사이에서"), V("court", ["광해군"]),
+  N("30년 가까이 흘렀다. 큰 전쟁(임진왜란)이 끝난 뒤, 광해군이 무너진 나라를 다시 세우고 있다. {이름}은(는) 광해군 조정의 관리다."),
+  N("북쪽에서는 여진족의 [[후금]]이 무섭게 커지고 있다. 임진왜란 때 조선을 도왔던 [[명]]은 함께 후금을 치자며 군대를 보내라고 한다."),
+  M("학교로 치면… 친한 선배가 싸움에 같이 가자는데, 상대가 요즘 제일 센 애야. 가면 맞고, 안 가면 의리 없다는 소리 듣고."),
+  {k:"c", id:"3-1", act:3, q:"조정 회의. 왕이 묻는다. \"조선은 어떻게 해야 하겠는가?\"",
+    o:[{t:"\"의리도 중요하지만 백성이 먼저입니다. 두 나라 사이에서 실리를 챙겨 전쟁을 피해야 합니다.\"", v:"의리보다 실리", side:"광해군·북인 정권의 생각"},
+       {t:"\"어려울 때 도와준 나라를 저버릴 수 없습니다. 의리를 지켜야 합니다.\"", v:"실리보다 의리", side:"반정 세력의 생각"}]},
+  CMP("3-1", 0,
+    [N("{이름}의 의견대로, 광해군은 실리를 택했다. 명의 요구대로 군대는 보내되, 지휘관 강홍립에게 상황을 보아 행동하라고 일렀다.")],
+    [N("{이름}의 의견과는 다르게, 광해군은 실리를 택했다. 전쟁으로 무너진 나라가 또 큰 전쟁에 휘말리면 안 된다고 보았기 때문이다. 명의 요구대로 군대는 보내되, 지휘관 강홍립에게 상황을 보아 행동하라고 일렀다.")]),
+  N("강홍립은 결국 후금에 항복했다. 조정 한쪽에서는 \"명을 배신했다\"는 비난이 쏟아졌다."),
+  N("궁 안에서도 일이 벌어졌다. 어린 영창대군이 죽고, 그 어머니 인목대비가 폐위되었다([[폐모살제]])."),
+  M("왕의 가족 사이에서 벌어진 일이 나라 전체를 뒤흔들고 있어."),
+  V("night_house", ["찾아온 관리들"]),
+  {k:"c", id:"3-2", act:3, q:"어느 밤, 몇몇 관리들이 {이름}의 집을 찾아왔다. \"명에 대한 의리를 저버리고 대비까지 내쫓은 왕이오. 함께 왕을 바꿉시다.\"",
+    o:[{t:"\"그래도 지금의 왕을 지키는 것이 신하의 도리입니다.\"", v:"지금의 왕을 지킨다", side:"광해군·북인 정권 편"},
+       {t:"\"명분을 잃은 왕입니다. 함께하겠습니다.\"", v:"명분을 잃은 왕은 바꾼다", side:"반정 세력 편"}]},
+  {k:"if", label:"3-2에서 A를 골랐으면", test: R => R["3-2"]===0,
+    then:[V("dawn_palace"), N("며칠 뒤 새벽, 횃불을 든 병사들이 대문을 부순다. \"광해군 편에 섰던 관리들을 잡아라!\""), M("잠깐, 나 그냥 고등학생인데?!")],
+    else:[V("dawn_palace"), N("며칠 뒤 새벽, 궁궐 쪽에서 함성이 들린다. 하룻밤 사이에 왕이 바뀌었다."), M("내가 한 선택이… 역사를 바꾼 건가?")]},
+  F,
+
+  // ---------------- 4막 ----------------
+  S("4막 · 1659년, 1674년","상복은 몇 년?"), V("court"),
+  N("눈을 떠 보니 36년 뒤의 조정이다. 다시 관복 차림이다. 아무도 {이름}을(를) 알아보지 못한다."),
+  M("휴… 시간 여행자라서 다행이다."),
+  N("1659년, 효종이 세상을 떠났다. 효종의 새어머니인 자의[[대비]]가 [[상복]]을 얼마 동안 입어야 하는지를 두고 조정이 둘로 갈렸다."),
+  N("당시 [[예법]]으로는 맏아들이 죽으면 3년, 둘째 아들부터는 1년이다. 효종은 둘째 아들이었지만 왕이 되었다."),
+  M("옷 입는 기간으로 싸운다고? …아, 효종을 왕처럼 대우하느냐, 원래 예법을 따라 둘째 아들로 대할 것이냐의 문제구나."),
+  M("학교로 치면… 원래 2학년인데 학생회장이 됐어. 회장으로 대우해야 할까, 그냥 2학년으로 대해야 할까?"),
+  V("yesong", ["송시열", "자의대비", "허목"]),
+  N("송시열이 말한다. \"왕실과 [[사대부]]의 예는 기본적으로 다르지 않습니다. 선왕께서 [[적장자]]가 아니므로 대비께서는 1년 동안 상복을 입으셔야 합니다.\""),
+  M("효종은 둘째 아들이니까, 원래 예법을 적용해서 상복을 1년만 입자는 거구나."),
+  N("허목이 맞선다. \"아닙니다. 왕에게는 사대부와 다른 예가 적용되어야 합니다. 선왕을 맏아들의 예로 대우해 3년 동안 상복을 입으셔야 합니다.\""),
+  M("효종이 둘째 아들이어도 어쨌든 왕이니까, 맏아들로 대우해 주자는 거구나."),
+  {k:"c", id:"4-1", act:4, q:"의견서에 이름을 올릴 차례다. {이름}이(가) 더 옳다고 생각하는 원칙은?",
+    o:[{t:"\"규칙은 왕에게도 똑같이 적용되어야 합니다.\" (1년)", w:1, v:"규칙은 왕에게도 똑같이", side:"서인의 생각"},
+       {t:"\"왕에게는 왕에 맞는 예가 있어야 합니다.\" (3년)", e:1, v:"왕에게는 왕에 맞는 예", side:"남인의 생각"}]},
+  CMP("4-1", 0,
+    [N("{이름}의 의견대로, 대비의 상복은 1년으로 정해졌다.")],
+    [N("{이름}의 의견과는 다르게, 대비의 상복은 1년으로 정해졌다. 나라의 예법 규정([[국조 전례]])에 어머니가 아들을 위해 입는 상복이 1년으로 되어 있었고, 조정의 많은 대신이 이를 따르자고 했기 때문이다.")]),
+  V("yesong", ["한쪽", "자의대비", "다른 쪽"]),
+  N("15년 뒤, 1674년. 이번에는 효종의 왕비가 세상을 떠났다. 맏며느리라면 1년, 둘째 며느리라면 9개월이다. 같은 논쟁이 다시 시작됐다."),
+  M("이미 정해진 일인데 왜 또 논쟁이 벌어지지? 그만큼 붕당 간의 갈등이 심했다는 건가?"),
+  N("한쪽이 말한다. \"효종 임금께서는 둘째 아들이셨으니, 9개월로 해야 합니다.\""),
+  M("효종이 둘째 아들이니까, 그 왕비도 원래 예법대로 둘째 며느리로 대하자는 거구나."),
+  N("다른 쪽이 말한다. \"효종 임금께서 비록 둘째 아들이지만 왕위를 이으셨으니 맏아들로 대우하여 1년으로 해야 합니다.\""),
+  M("효종이 왕이었으니까, 그 왕비도 맏며느리로 대우하자는 거구나."),
+  {k:"c", id:"4-2", act:4, q:"다시 의견서. 이번에 {이름}의 생각은?",
+    o:[{t:"\"원칙은 원칙입니다. 9개월이 맞습니다.\"", w:1, v:"원칙은 원칙", side:"서인의 생각"},
+       {t:"\"왕위를 이은 분입니다. 1년이 맞습니다.\"", e:1, v:"왕위를 이은 분은 다르게", side:"남인의 생각"}]},
+  V("court", ["현종"]),
+  CMP("4-2", 1,
+    [N("{이름}의 의견대로, 상복은 1년이 되었다. 처음에 조정은 9개월로 정했지만, 지방의 선비 도신징이 \"15년 전 결정과 앞뒤가 맞지 않는다\"며 [[상소]]를 올렸다. 현종은 이 상소를 받아들여 직접 1년으로 바꾸었다.")],
+    [N("{이름}의 의견과는 다르게, 상복은 1년이 되었다. 처음에 조정은 9개월로 정했지만, 지방의 선비 도신징이 \"15년 전 결정과 앞뒤가 맞지 않는다\"며 [[상소]]를 올렸다."),
+     N("현종은 이 상소를 받아들여 직접 1년으로 바꾸었다. 9개월을 정했던 예조의 관리들은 감옥에 갇혔다.")]),
+  {k:"if", label:"4-1에서 B, 4-2에서 A를 골랐으면 (두 번 모두 실제 결정과 다름)", test: R => R["4-1"]===1 && R["4-2"]===0,
+    then:[N("두 번 모두 {이름}의 의견은 받아들여지지 않았다. [[유배]]를 알리는 관리가 대문 앞에 섰다…"), M("잠깐만요, 저 의견서에 이름만 썼는데요?!")]},
+  F,
+
+  // ---------------- 5막 ----------------
+  S("5막 · 1680~1694년","하루아침에 뒤집히는 조정"), V("court", ["숙종", "허적"]),
+  N("6년 뒤, 1680년. 왕은 숙종이다."),
+  N("[[영의정]] 허적이 집안 잔치에 왕실의 [[유악]]을 허락 없이 가져다 썼다. 숙종은 크게 노했다. 곧 허적의 [[서자]]가 역모를 꾀했다는 고발까지 겹쳤다."),
+  V("chaos", ["관리들"]),
+  N("하룻밤 사이에 조정의 절반이 쫓겨났다. 이렇게 집권 세력이 한꺼번에 바뀌는 일을 [[환국]]이라 한다."),
+  M("천막 하나로 정권이 바뀐다고? 어제까지 회의에서 큰소리치던 사람들이 다 사라졌어."),
+  M("학교로 치면… 학생회 임원이 하루아침에 전부 바뀌었어. 새 임원들이 예전 임원들을 어떻게 대할지가 문제네."),
+  {k:"c", id:"5-1", act:5, q:"새로 자리를 잡은 대신들이 {이름}에게 묻는다. \"쫓겨난 자들을 어찌해야 하겠소?\"",
+    o:[{t:"\"다시는 일어서지 못하게 엄하게 처벌해야 합니다. 그래야 나라가 안정됩니다.\"", h:1, v:"다시 일어서지 못하게", side:"노론의 생각 (강경)"},
+       {t:"\"지나친 보복은 또 다른 보복을 부릅니다. 너그럽게 대해야 합니다.\"", m:1, v:"지나친 보복은 하지 않는다", side:"소론의 생각 (온건)"}]},
+  CMP("5-1", 0,
+    [N("{이름}의 의견대로, 쫓겨난 대신들은 엄한 벌을 받았다. 허적과 윤휴 등은 끝내 [[사약]]을 받았다.")],
+    [N("{이름}의 의견과는 다르게, 쫓겨난 대신들은 엄한 벌을 받았다. 역모 고발까지 겹치자 \"뿌리를 뽑아야 한다\"는 목소리가 더 컸고, 허적과 윤휴 등은 끝내 [[사약]]을 받았다.")]),
+  N("같은 편이던 관리들끼리도 이 문제로 얼굴을 붉힌다."),
+  V("court", ["숙종", "장희빈"]),
+  N("1688년, 궁녀 출신 장옥정(장희빈)이 숙종의 아들을 낳았다. 숙종은 아기를 곧바로 [[원자]](훗날 경종)로 정하고, 장옥정을 [[희빈]]으로 올리려 한다."),
+  V("court", ["숙종", "송시열"]),
+  N("송시열이 [[상소]]를 올린다. \"왕비께서 아직 젊으시니, 너무 서두르시는 것입니다.\""),
+  M("학교로 치면… 담임 선생님은 반장을 지금 바로 정하고 싶어 하는데, 학급 규칙에는 '정해진 날에 뽑는다'고 되어 있는 느낌?"),
+  {k:"c", id:"5-2", act:5, q:"숙종이 관리들을 둘러본다. \"{이름}, 그대의 생각은 어떠한가?\"",
+    o:[{t:"\"왕의 뜻과 나라의 앞날을 먼저 생각해야 합니다. 원자를 정하소서.\"", e:1, v:"왕의 뜻과 나라의 앞날", side:"남인 쪽 생각 (원자 책봉 찬성)"},
+       {t:"\"정해진 순서와 절차가 있습니다. 조금 더 기다려야 합니다.\"", w:1, v:"정해진 순서와 절차", side:"서인 쪽 생각 (원자 책봉 반대)"}]},
+  CMP("5-2", 0,
+    [N("{이름}의 의견대로, 1689년 숙종은 원자를 정하는 일을 밀어붙였다. 반대한 신하들은 쫓겨나고, 반대 상소를 올린 송시열은 [[사약]]을 받았다. 인현왕후는 폐위되고 장희빈이 왕비가 되었다."),
+     N("쫓겨날 사람들의 명단에 {이름}의 이름은 없었다. …이번에는."), M("살았다. 근데 왜 이렇게 불안하지?")],
+    [N("{이름}의 의견과는 다르게, 1689년 숙종은 원자를 정하는 일을 밀어붙였다. 왕의 뜻을 거스르는 반대가 오히려 숙종을 크게 노하게 했다."),
+     N("반대한 신하들은 쫓겨나고, 반대 상소를 올린 송시열은 [[사약]]을 받았다. 인현왕후는 폐위되고 장희빈이 왕비가 되었다."),
+     N("쫓겨날 사람들의 명단에 {이름}의 이름도 있다…"), M("살아남으려면… 다음 시대까지 버텨야 해.")]),
+  V("chaos", ["장희빈", "숙종", "인현왕후"]),
+  N("5년 뒤, 1694년. 이번에는 장희빈 편에 섰던 관리들이 한꺼번에 쫓겨났다. 숙종이 아끼던 숙빈 최씨를 해치려 했다는 이야기까지 나왔다. 인현왕후가 다시 왕비가 되고, 장씨는 희빈으로 내려갔다."),
+  {k:"if", label:"5-2에서 A를 골랐으면", test: R => R["5-2"]===0,
+    then:[N("이번에는 쫓겨날 사람들의 명단에 {이름}의 이름이 있다. 5년 전, 원자를 정하자는 의견서에 이름을 올렸던 것이 문제가 되었다."), M("그때는 왕이 원하는 대로 했을 뿐인데… 왕의 마음이 바뀌니 나도 죄인이 되는구나.")]},
+  M("어제의 승자가 오늘의 죄인이 되는 곳. 누가 이기든, 진 쪽은 모든 걸 잃는다. 이러면 다들 상대를 아예 없애려고 하겠다…"),
+  F,
+  S("교실",""), V("classroom"),
+  N("화면이 하얗게 번쩍인다. 다시 교실이다. 관복은 사라지고 교복이다."),
+  M("…꿈이었나? 근데 내가 진짜 조선의 관리였다면, 나는 어느 쪽이었을까?"),
+];
+
+// =====================================================================
+// 교사용 설정 4: 등장인물 (얼굴 없는 실루엣 + 이름표)
+// type: official(관리) king(왕) lady(왕실 여성) mourning(상복 입은 대비) student(학생) crowd(관리 무리)
+// 관복 색은 붕당과 상관없이 직급 느낌으로만 고른다 (홍포=높은 관리, 청포·녹포=그 아래)
+// =====================================================================
+const CAST = {
+  "옆자리 관리": { type:"official", color:"#2f4a36", img:"관리_녹포" },
+  "김효원":     { type:"official", color:"#2a3a5c", img:"관리_청포" },
+  "심의겸":     { type:"official", color:"#7a2626", img:"관리_홍포" },
+  "선조":       { type:"king", img:"왕" },
+  "정철":       { type:"official", color:"#7a2626", img:"관리_홍포" },
+  "관리들":     { type:"crowd", img:"관리무리_사모" },
+  "찾아온 관리들": { type:"crowd", hat:"gat", img:"관리무리_갓" },
+  "광해군":     { type:"king", img:"왕" },
+  "자의대비":   { type:"mourning", img:"대비_상복" },
+  "송시열":     { type:"official", color:"#7a2626", img:"관리_홍포" },
+  "허목":       { type:"official", color:"#7a2626", img:"관리_홍포" },
+  "한쪽":       { type:"crowd", img:"관리무리_사모" },
+  "다른 쪽":    { type:"crowd", img:"관리무리_사모" },
+  "현종":       { type:"king", img:"왕" },
+  "숙종":       { type:"king", img:"왕" },
+  "허적":       { type:"official", color:"#7a2626", img:"관리_홍포" },
+  "장희빈":     { type:"lady", color:"#c0486a", color2:"#5a2a4a", img:"왕실여성_자주" },
+  "인현왕후":   { type:"lady", color:"#2f4a36", color2:"#24324f", img:"왕실여성_녹색" },
+};
+
+
+// =====================================================================
+// 그림 (코드로 그린 평면 일러스트). 프로토타입/배경/<키>.png 를 넣으면 그 그림이 대신 쓰인다.
+// =====================================================================
+const BGS = {
+  classroom: () => `
+    <rect width="800" height="400" fill="#e8e2d2"/>
+    <rect x="190" y="50" width="420" height="180" fill="#8a6a3e"/><rect x="200" y="60" width="400" height="160" fill="#2f5241"/>
+    <text x="400" y="130" font-size="34" fill="#f2f2ea" text-anchor="middle" font-family="Malgun Gothic">붕당 정치</text>
+    <text x="400" y="175" font-size="20" fill="#cfe0d4" text-anchor="middle" font-family="Malgun Gothic">1575 ~ 1694</text>
+    <rect x="645" y="55" width="130" height="175" fill="#f4f1e8"/><rect x="652" y="62" width="116" height="161" fill="#a9d3ef"/>
+    <rect x="707" y="62" width="6" height="161" fill="#f4f1e8"/><rect x="652" y="140" width="116" height="6" fill="#f4f1e8"/>
+    <rect y="290" width="800" height="110" fill="#c9b08a"/>
+    ${[60,250,440,630].map(x => `<rect x="${x}" y="300" width="130" height="18" fill="#9a6b3f"/><rect x="${x+10}" y="318" width="8" height="70" fill="#6d4a2a"/><rect x="${x+112}" y="318" width="8" height="70" fill="#6d4a2a"/>`).join("")}`,
+  court: () => `
+    <rect width="800" height="400" fill="#3b2a1e"/>
+    <rect width="800" height="58" fill="#2e6b55"/><rect y="58" width="800" height="8" fill="#c2402f"/><rect y="66" width="800" height="6" fill="#e8c45a"/><rect y="72" width="800" height="6" fill="#2f4f7a"/>
+    ${[0,1,2,3,4,5,6,7].map(i => `<circle cx="${50+i*100}" cy="29" r="14" fill="#e8c45a" opacity=".7"/>`).join("")}
+    <rect x="250" y="95" width="300" height="170" fill="#c9a14a"/><rect x="256" y="101" width="288" height="158" fill="#1e2f5c"/>
+    <circle cx="320" cy="130" r="15" fill="#f2efe6"/><circle cx="480" cy="130" r="15" fill="#d9452f"/>
+    <polygon points="262,259 300,180 338,259" fill="#2f7a4f"/><polygon points="318,259 362,160 406,259" fill="#2f7a4f"/>
+    <polygon points="366,259 400,140 434,259" fill="#3a8c5a"/><polygon points="394,259 438,160 482,259" fill="#2f7a4f"/><polygon points="462,259 500,180 538,259" fill="#2f7a4f"/>
+    <path d="M256 250 q12 -8 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 V259 H256Z" fill="#7fb3d5"/>
+    <rect x="230" y="265" width="340" height="35" fill="#5a3a22"/>
+    <rect x="70" y="78" width="40" height="322" fill="#8e2b20"/><rect x="690" y="78" width="40" height="322" fill="#8e2b20"/>
+    <rect y="300" width="800" height="100" fill="#7a5230"/>
+    ${[318,340,365,395].map(y => `<rect y="${y}" width="800" height="2" fill="#5e3e24"/>`).join("")}`,
+  yesong: () => BGS.court() + `
+    <rect x="330" y="110" width="140" height="160" fill="#d8b878" opacity=".85"/>
+    ${Array.from({length:26}, (_, i) => `<rect x="330" y="${112+i*6}" width="140" height="1.5" fill="#8a6a3e"/>`).join("")}
+    <rect x="326" y="104" width="148" height="8" fill="#8e2b20"/>`,
+  night_house: () => `
+    <defs><linearGradient id="ng" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1228"/><stop offset="1" stop-color="#1d2a4f"/></linearGradient>
+    <radialGradient id="lamp"><stop offset="0" stop-color="#ffd98a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>
+    <rect width="800" height="400" fill="url(#ng)"/>
+    <circle cx="660" cy="70" r="46" fill="#f3ecd2" opacity=".15"/><circle cx="660" cy="70" r="28" fill="#f3ecd2"/>
+    <path d="M0 0 H800 V30 Q400 95 0 30 Z" fill="#06080f"/>
+    <rect y="110" width="800" height="230" fill="#352e25"/>
+    <ellipse cx="400" cy="235" rx="200" ry="120" fill="url(#lamp)"/>
+    <rect x="300" y="160" width="200" height="150" fill="#f1c76b"/>
+    ${[325,350,375,400,425,450,475].map(x => `<rect x="${x}" y="160" width="2.5" height="150" fill="#5a3f22"/>`).join("")}
+    ${[185,210,235,260,285].map(y => `<rect x="300" y="${y}" width="200" height="2.5" fill="#5a3f22"/>`).join("")}
+    <rect x="296" y="156" width="208" height="158" fill="none" stroke="#2a1d10" stroke-width="6"/>
+    <rect y="335" width="800" height="65" fill="#231c14"/>`,
+  dawn_palace: () => `
+    <defs><linearGradient id="dg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1f4a"/><stop offset=".6" stop-color="#c4603a"/><stop offset="1" stop-color="#f0a050"/></linearGradient>
+    <radialGradient id="fire"><stop offset="0" stop-color="#ffcc66"/><stop offset="1" stop-color="#ff6a00" stop-opacity="0"/></radialGradient></defs>
+    <rect width="800" height="400" fill="url(#dg)"/>
+    <path d="M90 225 Q150 205 190 165 L610 165 Q650 205 710 225 Z" fill="#0d0a0c"/>
+    <path d="M230 165 Q260 150 280 120 L520 120 Q540 150 570 165 Z" fill="#0d0a0c"/>
+    <rect x="160" y="222" width="480" height="90" fill="#140f12"/>
+    ${[200,270,340,410,480,550].map(x => `<rect x="${x}" y="230" width="14" height="82" fill="#2a1a16"/>`).join("")}
+    <rect x="120" y="312" width="560" height="20" fill="#1c1416"/><rect x="80" y="332" width="640" height="68" fill="#221a1a"/>
+    ${[110,690,300,500].map(x => `<circle cx="${x}" cy="300" r="34" fill="url(#fire)"/><rect x="${x-3}" y="300" width="6" height="40" fill="#1a1010"/>`).join("")}`,
+  chaos: () => BGS.court() + `
+    <rect width="800" height="400" fill="#7a0f0f" opacity=".3"/>
+    ${[[120,330,-20],[260,350,15],[540,325,-8],[650,355,25],[400,370,-30],[200,300,40]].map(([x,y,r]) => `<rect x="${x}" y="${y}" width="46" height="30" fill="#f4eedf" transform="rotate(${r} ${x+23} ${y+15})"/>`).join("")}`,
+};
+
+// 역광 전신 실루엣 (참고: 프로토타입/참고/실루엣*.jpg, 왕 실루엣.jpg, 한복 실루엣 1~3.jpg)
+// 몸 전체는 거의 검게, 빛 받는 오른쪽 윤곽에만 가는 빛 테두리.
+// 동정(흰 깃)·고름·흉배·보처럼 빛을 받는 몇 군데만 드러난다. 얼굴은 그리지 않는다.
+let FIG_ID = 0;
+function figure(type, o = {}) {
+  const id = "f" + (++FIG_ID), ink = "#060606";
+  const grad = (c, c0 = ink) => `<linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="${c0}"/><stop offset=".5" stop-color="${c0}"/><stop offset=".88" stop-color="${c}"/><stop offset="1" stop-color="${c}"/></linearGradient>`;
+  const grad2 = c => `<linearGradient id="${id}k" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="${ink}"/><stop offset=".55" stop-color="${ink}"/><stop offset=".9" stop-color="${c}"/><stop offset="1" stop-color="${c}"/></linearGradient>`;
+  const rimG = `<linearGradient id="${id}h" x1="0" y1="0" x2="1" y2=".3">
+    <stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset=".9" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity=".95"/></linearGradient>`;
+  const rim = d => `<path d="${d}" fill="none" stroke="url(#${id}h)" stroke-width="1.8"/>`;
+  const G = `url(#${id}g)`;
+
+  const HEAD = "M80 40 C92 40 98 49 98 61 C98 65 101 63 101 68 C101 74 97 75 96 74 C94 82 88 87 80 88 C72 87 66 82 64 74 C63 75 59 74 59 68 C59 63 62 65 62 61 C62 49 68 40 80 40 Z";
+  const head = `<path d="M73 84 L87 84 L89 102 L71 102 Z" fill="${ink}"/><path d="${HEAD}" fill="${ink}"/>` + rim(HEAD);
+
+  // 모자
+  const samo = `<path d="M70 50 C70 31 90 31 90 50 Z" fill="${ink}"/><path d="M62 63 C61 47 70 41 80 41 C90 41 99 47 98 63 Z" fill="${ink}"/>
+    <path d="M60 60 L100 60 L99 65 L61 65 Z" fill="${ink}"/>
+    <path d="M70 50 C58 47 44 46 30 49 C30 53 33 55 35 55 C48 51 60 52 70 56 Z" fill="${ink}"/>
+    <path d="M90 50 C102 47 116 46 130 49 C130 53 127 55 125 55 C112 51 100 52 90 56 Z" fill="${ink}"/>`
+    + rim("M84 33 C89 36 90 42 90 50") + rim("M90 44 C96 46 99 52 98 62") + rim("M96 48 C108 46 120 46 130 49");
+  const ikseon = `<path d="M70 52 C65 44 66 34 73 34 C80 34 81 44 79 52 Z" fill="${ink}"/><path d="M90 52 C95 44 94 34 87 34 C80 34 79 44 81 52 Z" fill="${ink}"/>
+    <path d="M69 56 C69 41 91 41 91 56 Z" fill="${ink}"/><path d="M62 64 C61 47 70 42 80 42 C90 42 99 47 98 64 Z" fill="${ink}"/>`
+    + rim("M87 34 C93 36 94 44 90 52") + rim("M88 44 C96 46 99 54 98 63");
+  const gat = `<path d="M70 21 L90 21 L92 47 L68 47 Z" fill="${ink}" opacity=".92"/>
+    <ellipse cx="80" cy="48" rx="48" ry="6" fill="${ink}" opacity=".72"/>
+    <path d="M65 64 L73 126 M95 64 L87 126" stroke="${ink}" stroke-width="1.6"/>`
+    + rim("M88 21 L91 46") + rim("M100 44 C116 45 128 47 128 49");
+  const hatOf = h => h === "gat" ? gat : h === "ikseon" ? ikseon : samo;
+
+  // 단령·곤룡포·도포: 발끝까지 오는 긴 옷 + 넓은 소매(앞에서 두 손을 모은 자세)
+  const BODY = "M50 104 C62 98 98 98 110 104 L126 332 L34 332 Z";
+  const SLEEVE_R = "M108 106 C126 118 134 160 134 236 C118 250 94 250 80 240 L86 168 Z";
+  const robe = () => `<path d="${BODY}" fill="${G}"/>
+    <path d="M52 106 C34 118 26 160 26 236 C42 250 66 250 80 240 L74 168 Z" fill="${G}"/><path d="${SLEEVE_R}" fill="${G}"/>
+    <path d="M80 240 L74 168 M80 240 L86 168" stroke="#000" stroke-opacity=".5" stroke-width="2"/>
+    <rect x="56" y="156" width="48" height="5" fill="#0b0906"/>${[62,72,88,98].map(x => `<rect x="${x-2.5}" y="156.5" width="5" height="4" fill="#d8cfb4" opacity=".55"/>`).join("")}
+    <path d="M64 104 Q80 128 96 104" stroke="${ink}" stroke-width="4" fill="none"/>
+    <path d="M73 104 L80 120 L87 104" stroke="#ece8de" stroke-width="2.2" fill="none"/>
+    <path d="M56 330 h18 v5 h-18z M86 330 h18 v5 h-18z" fill="${ink}"/>`
+    + rim(BODY.replace(/ L34 332 Z$/, "")) + rim(SLEEVE_R);
+
+  const tag = o.name ? `<rect x="14" y="336" width="132" height="22" rx="5" fill="#f5ecd6" stroke="#6b4f2a" stroke-width="1.5"/>
+    <text x="80" y="352" font-size="14" text-anchor="middle" fill="#2a1d0e" font-family="Malgun Gothic" font-weight="bold">${o.name}</text>` : "";
+  let defs = rimG, g = "";
+
+  if (type === "official") {
+    defs += grad(o.color || "#2f4a36");
+    g = robe() + `<rect x="69" y="124" width="22" height="22" fill="#141a26" stroke="#b8923e" stroke-width="1.4"/><circle cx="80" cy="135" r="4.5" fill="#c9a14a" opacity=".75"/>`
+      + head + hatOf(o.hat || "samo");
+  }
+  if (type === "king") {
+    defs += grad("#b3262d", "#1a0606");
+    g = robe() + `<circle cx="80" cy="134" r="12" fill="#1a0606" stroke="#c9a14a" stroke-width="1.6"/><circle cx="80" cy="134" r="7" fill="#c9a14a" opacity=".6"/>
+      <path d="M56 106 Q64 102 70 108 Q66 118 58 116 Z M104 106 Q96 102 90 108 Q94 118 102 116 Z" fill="#c9a14a" opacity=".7"/>` + head + ikseon;
+  }
+  if (type === "lady") {
+    defs += grad(o.color || "#2f6b45") + grad2(o.color2 || "#24324f");
+    const SKIRT = "M50 170 L110 170 C128 230 146 300 150 334 L10 334 C14 300 32 230 50 170 Z";
+    g = `<path d="${SKIRT}" fill="url(#${id}k)"/>` + rim("M110 170 C128 230 146 300 150 334")
+      + `<path d="M14 318 L146 318 L148 327 L12 327 Z" fill="#c9a14a" opacity=".55"/>`
+      + `<path d="M54 104 C64 98 96 98 106 104 L112 176 L48 176 Z" fill="${G}"/>`
+      + `<path d="M54 106 C44 124 40 170 42 214 L54 214 L58 130 Z" fill="${G}"/><path d="M106 106 C116 124 120 170 118 214 L106 214 L102 130 Z" fill="${G}"/>`
+      + rim("M106 106 C116 124 120 170 118 214")
+      + `<path d="M42 206 L54 206 M106 206 L118 206" stroke="#e8e2d0" stroke-width="2" stroke-dasharray="2 2" opacity=".6"/>`
+      + `<path d="M70 102 L80 118 L90 102" stroke="#ece8de" stroke-width="2.6" fill="none"/>`
+      + `<path d="M72 146 Q80 140 88 146 Q80 152 72 146 Z" fill="#ece8de"/><path d="M79 149 L72 236 L76 236 L82 150 Z M81 149 L88 214 L91 212 L83 149 Z" fill="#ece8de"/>`
+      + `<path d="M73 84 L87 84 L88 102 L72 102 Z" fill="${ink}"/><path d="${HEAD}" fill="${ink}"/>` + rim(HEAD)
+      // 가체(높게 얹은머리)와 비녀
+      + `<path d="M61 64 C59 44 70 36 80 36 C90 36 101 44 99 64 C93 54 87 51 80 51 C73 51 67 54 61 64 Z" fill="${ink}"/>
+         <ellipse cx="80" cy="33" rx="20" ry="12" fill="${ink}"/><ellipse cx="80" cy="22" rx="11" ry="8" fill="${ink}"/>
+         <rect x="94" y="26" width="16" height="2.6" rx="1.3" fill="#d9b44a" transform="rotate(-14 94 26)"/>`
+      + rim("M86 15 C96 20 100 30 99 40");
+  }
+  if (type === "mourning") {
+    defs += grad("#f2efe8", "#5f5a52");
+    g = robe().replace(/stroke="#ece8de"/g, 'stroke="#bdb8ad"').replace(/<rect x="56" y="156"[\s\S]*?<path d="M64 104/, '<path d="M64 104')
+      + `<path d="M80 120 L74 170 M81 120 L88 166" stroke="#bdb8ad" stroke-width="2.4"/>` + head
+      // 흰 머릿수건
+      + `<path d="M60 66 C58 44 70 36 80 36 C90 36 102 44 100 66 C102 84 106 98 110 110 L99 110 C96 96 94 82 94 70 C92 58 88 54 80 54 C72 54 68 58 66 70 C66 82 64 96 61 110 L50 110 C54 98 58 84 60 66 Z" fill="${G}"/>`
+      + rim("M80 36 C90 36 102 44 100 66 C102 84 106 98 110 110");
+  }
+  if (type === "student") {
+    defs += grad("#2a3550");
+    g = `<path d="M50 210 L110 210 L106 332 L84 332 L80 240 L76 332 L54 332 Z" fill="${G}"/>`
+      + `<path d="M52 104 C62 98 98 98 108 104 L114 214 L46 214 Z" fill="${G}"/>`
+      + `<path d="M52 106 C44 120 42 170 44 208 L54 208 L58 130 Z" fill="${G}"/><path d="M108 106 C116 120 118 170 116 208 L106 208 L102 130 Z" fill="${G}"/>`
+      + rim("M108 104 L114 214") + rim("M108 106 C116 120 118 170 116 208")
+      + `<path d="M72 102 L80 124 L88 102 Z" fill="#f2f0ea"/><path d="M72 102 L80 124 L77 102 Z" fill="#9a978f"/>
+         <path d="M78 112 L82 112 L84 150 L80 156 L76 150 Z" fill="#a8222b"/>
+         <path d="M56 330 h18 v5 h-18z M86 330 h18 v5 h-18z" fill="${ink}"/>` + head
+      + `<path d="M62 62 C60 44 70 36 81 36 C93 36 100 46 98 62 C95 52 89 48 80 48 C71 48 65 52 62 62 Z" fill="${ink}"/>` + rim("M81 36 C93 36 100 46 98 62");
+  }
+  if (type === "crowd") {
+    const inner = (c, h) => figure("official", {color:c, hat:h}).replace(/^<svg[^>]*>|<\/svg>$/g, "");
+    const one = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})">${inner(c, o.hat)}</g>`;
+    return `<svg class="fig ${o.cls || ""}" viewBox="0 0 160 360" xmlns="http://www.w3.org/2000/svg">${one(-18, 106, .66, "#3a3731")}${one(72, 106, .66, "#46423b")}${one(22, 80, .74, "#2e2b26")}${tag}</svg>`;
+  }
+  return `<svg class="fig ${o.cls || ""}" viewBox="0 0 160 360" xmlns="http://www.w3.org/2000/svg"><defs>${defs}</defs>${g}${tag}</svg>`;
+}
+
+// 인물 하나 그리기: 프로토타입/인물/<img>.png 가 있으면 그 그림, 없으면 코드로 그린 실루엣. 이름표는 공통으로 붙인다.
+function sprite(img, type, opts, name, cls) {
+  const svg = figure(type, {...opts, name:"", cls:""});
+  const body = img ? `<img src="인물/${img}.png" alt="" onerror="this.nextElementSibling.style.display='block';this.remove()">${svg.replace("<svg ", '<svg style="display:none" ')}` : svg;
+  return `<div class="fw ${cls || ""}">${body}${name ? `<div class="tag">${name}</div>` : ""}</div>`;
+}
+
+// =====================================================================
+// 교사용 설정 5: 배경음악 — 프로토타입/음악/<곡 이름>.mp3 파일을 넣으면 그 장면에서 나온다
+// 같은 곡이 이어지는 장면에서는 끊기지 않고 계속 흐른다. 파일이 없으면 소리 없이 진행한다.
+// =====================================================================
+const BGM = {
+  classroom:   "교실",   // 도입·귀환
+  court:       "조정",   // 대부분의 조정 장면
+  yesong:      "조정",   // 예송 (따로 하고 싶으면 "예송"으로 바꾸고 예송.mp3 를 넣는다)
+  night_house: "밤",     // 2막 어머니 울음소리, 3막 밤의 방문
+  dawn_palace: "긴장",   // 3막 반정의 새벽
+  chaos:       "긴장",   // 5막 환국
+  result:      "결과",   // 결과 페이지
+};
+const BGM_VOLUME = 0.35;    // 0~1. 교실에서 여러 대가 함께 울리니 작게 시작한다
+const BGM_START_ON = true;  // false 로 바꾸면 처음엔 꺼진 채로 시작 (학생이 🔇 음악 버튼으로 켠다)
+
+const FACTION_WORDS = ["동인","서인","남인","북인","노론","소론"];
+function typeOf(s) {
+  const east = s.e > s.w, hard = s.h > s.m;
+  return east ? (hard ? "북인" : "남인") : (hard ? "노론" : "소론");
+}
+
+// =====================================================================
+// 엔진 (브라우저에서만 실행)
+// =====================================================================
+if (typeof module !== "undefined") {
+  module.exports = { SCRIPT, GLOSSARY, TYPES, HISTORY, FACTION_WORDS, typeOf, CAST, BGS, figure, sprite };
+} else {
+  const app = document.getElementById("app");
+  let NAME = "", GENDER = "남자", R = {}, PICKS = [], score, queue, stage, LOGL, view = {bg:"classroom", cast:[]};
+  // ---- 무대(배경·인물): 한 번 만들어 두고, 바뀐 부분만 고친다 (깜빡임 방지) ----
+  let shownBg = null, shownCast = null;
+  const bgLayer = bg => `<div class="bgl"><svg viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${(BGS[bg] || BGS.court)()}</svg>
+      <img class="bgimg" src="배경/${bg}.jpg" alt="" onerror="if(!this.dataset.png){this.dataset.png=1;this.src='배경/${bg}.png'}else{this.remove()}"></div>`;
+  function castHtml() {
+    // 주인공: 교실에서는 고른 성별의 교복, 조정에서는 녹포 관복
+    const me = view.bg === "classroom"
+      ? sprite("학생_" + GENDER, "student", {}, esc(NAME), "me-fig")
+      : sprite("관리_녹포", "official", {color:"#2f4a36"}, esc(NAME), "me-fig");
+    return me.replace('class="fw', 'data-n="{이름}" class="fw') + view.cast.map(n => { const c = CAST[n.trim()] || {type:"official"};
+      return sprite(c.img, c.type, c, n.trim(), "").replace('class="fw', `data-n="${n.trim()}" class="fw`); }).join("");
+  }
+  // ---- 배경음악: 장면마다 BGM 설정의 곡을 틀고, 곡이 바뀔 때만 서서히 바꾼다. 파일이 없으면 조용히 넘어간다 ----
+  let musicOn = BGM_START_ON, nowTrack = null;
+  const player = new Audio(); player.loop = true; player.preload = "auto"; player.volume = 0;
+  // 아이폰은 player.volume 을 무시하므로, 웹 주소(http/https)로 열렸을 때는 Web Audio 의 음량 조절기를 쓴다.
+  // (컴퓨터에서 파일을 바로 열었을 때는 Web Audio 가 소리를 막을 수 있어 기본 음량 조절을 쓴다)
+  let actx = null, gain = null;
+  const useGain = /^https?:/.test(location.protocol) && (window.AudioContext || window.webkitAudioContext);
+  function unlockAudio() {   // 반드시 사용자가 누른 순간(시작 버튼, 음악 버튼)에 불러야 휴대폰에서 소리가 난다
+    if (useGain && !actx) {
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+      gain = actx.createGain(); gain.gain.value = 0;
+      actx.createMediaElementSource(player).connect(gain).connect(actx.destination);
+      player.volume = 1;
+    }
+    if (actx && actx.state === "suspended") actx.resume();
+  }
+  const getVol = () => gain ? gain.gain.value : player.volume;
+  const setVol = v => { if (gain) gain.gain.value = v; else player.volume = v; };
+  function fadeTo(target, ms, done) {
+    const from = getVol(), t0 = performance.now();
+    const tick = () => { const r = Math.min(1, (performance.now() - t0) / ms); setVol(from + (target - from) * r);
+      if (r < 1) setTimeout(tick, 30); else if (done) done(); };
+    tick();
+  }
+  function music(track) {
+    if (track === undefined || track === nowTrack) { if (musicOn && player.paused && nowTrack) player.play().catch(() => {}); return; }
+    nowTrack = track;
+    fadeTo(0, 400, () => {
+      if (!track) { player.pause(); return; }
+      player.src = `음악/${track}.mp3`;
+      if (musicOn) player.play().then(() => fadeTo(BGM_VOLUME, 800)).catch(() => {});
+    });
+  }
+  function soundLabel() { const b = document.getElementById("snd"); if (b) b.textContent = musicOn ? "🔊 음악" : "🔇 음악"; }
+  function toggleMusic() {
+    unlockAudio();
+    musicOn = !musicOn; soundLabel();
+    if (musicOn && nowTrack) player.play().then(() => fadeTo(BGM_VOLUME, 500)).catch(() => {}); else fadeTo(0, 300, () => player.pause());
+  }
+
+  function updateStage(text) {
+    const st = document.getElementById("stage");
+    // 배경: 바뀔 때만 새 층을 위에 얹고 서서히 나타나게 한 뒤, 예전 층을 지운다
+    st.classList.toggle("classroom", view.bg === "classroom");
+    music(BGM[view.bg]);
+    if (shownBg !== view.bg) {
+      shownBg = view.bg;
+      st.querySelector(".bgs").insertAdjacentHTML("beforeend", bgLayer(view.bg));
+      const layers = st.querySelectorAll(".bgl"), top = layers[layers.length - 1];
+      void top.offsetWidth; top.classList.add("in");
+      setTimeout(() => layers.forEach(l => { if (l !== top) l.remove(); }), 600);
+    }
+    // 인물: 등장인물이 바뀔 때만 새로 세운다
+    const key = view.bg === "classroom" ? "c|" : "k|";
+    if (shownCast !== key + view.cast.join(",")) {
+      shownCast = key + view.cast.join(",");
+      const ch = st.querySelector(".chars"); ch.classList.remove("in"); ch.innerHTML = castHtml();
+      void ch.offsetWidth; ch.classList.add("in");
+    }
+    // 말하는 사람만 밝게 (그림은 그대로 두고 모양만 바꾼다)
+    const figs = [...st.querySelectorAll(".fw[data-n]")];
+    const speaking = figs.filter(f => text && text.includes(f.dataset.n));
+    const others = speaking.filter(f => f.dataset.n !== "{이름}").length > 0;
+    figs.forEach(f => { const on = speaking.includes(f); f.classList.toggle("speak", on); f.classList.toggle("dim", others && !on && f.dataset.n !== "{이름}"); });
+    st.querySelector(".badge").innerHTML = `${esc(fill(stage.b))}<small>${esc(fill(stage.d))}</small>`;
+  }
+  // 그림 미리 불러 두기
+  function preload() {
+    const imgs = new Set([...Object.keys(BGS).map(k => `배경/${k}.jpg`), "인물/학생_남자.png", "인물/학생_여자.png", "인물/관리_녹포.png",
+      ...Object.values(CAST).filter(c => c.img).map(c => `인물/${c.img}.png`)]);
+    imgs.forEach(src => { const i = new Image(); i.src = src; });
+  }
+  const esc = t => t.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  const fill = t => t.replaceAll("{이름}", NAME);
+  const plain = t => fill(t).replace(/\[\[(.+?)\]\]/g, "$1");
+  const terms = t => [...t.matchAll(/\[\[(.+?)\]\]/g)].map(m => m[1]);
+  const rich = t => esc(fill(t)).replace(/\[\[(.+?)\]\]/g, (_, w) =>
+    `<span class="term" tabindex="0">${w}<span class="tip"><b>${w}</b> ${GLOSSARY[w] || "(설명 없음)"}</span></span>`);
+  const foot = t => { const ws = [...new Set(terms(t))]; return ws.length ? `<div class="foot">${ws.map(w => `<div><b>${w}</b>: ${GLOSSARY[w] || ""}</div>`).join("")}</div>` : ""; };
+
+  const logBox = document.getElementById("log");
+  document.getElementById("logx").onclick = () => logBox.style.display = "none";
+  function openLog() {
+    document.getElementById("loglist").innerHTML = LOGL.map(l =>
+      l.who === "pick" ? `<p class="pick">▶ 내 선택: ${esc(l.t)}</p>` :
+      l.who === "scene" ? `<p><b>— ${esc(l.t)} —</b></p>` :
+      `<p class="${l.who === "m" ? "me" : ""}">${l.who === "m" ? "(" + esc(NAME) + ") " : ""}${esc(l.t)}</p>`).join("");
+    logBox.style.display = "block";
+    const L = document.getElementById("loglist"); L.scrollTop = L.scrollHeight;
+  }
+
+  function start() {
+    app.innerHTML = `<h1>붕당에서 살아남기</h1><p class="note">프로토타입 v0.5</p>
+      <div class="card"><p>당신의 이름은?</p><input id="nm" placeholder="이름" autofocus>
+      <p style="margin-top:16px">당신은?</p>
+      <div class="gender"><button data-g="남자" class="on">남학생</button><button data-g="여자">여학생</button></div>
+      <p><button id="go">시작</button></p></div>`;
+    app.querySelectorAll(".gender button").forEach(b => b.onclick = () => {
+      app.querySelectorAll(".gender button").forEach(x => x.classList.remove("on")); b.classList.add("on"); GENDER = b.dataset.g; });
+    GENDER = "남자";
+    const go = () => {
+      NAME = document.getElementById("nm").value.trim() || "홍길동";
+      R = {}; PICKS = []; score = {e:0,w:0,h:0,m:0}; queue = [...SCRIPT]; stage = {b:"",d:""}; LOGL = []; view = {bg:"classroom", cast:[]};
+      shownBg = null; shownCast = null; preload();
+      // 휴대폰은 "누른 그 순간"에만 소리를 허락하므로, 시작 버튼을 누를 때 첫 곡을 바로 튼다
+      unlockAudio();
+      if (musicOn && BGM.classroom) {
+        nowTrack = BGM.classroom; player.src = `음악/${BGM.classroom}.mp3`; setVol(0);
+        player.play().then(() => fadeTo(BGM_VOLUME, 800)).catch(() => {});
+      }
+      next();
+    };
+    document.getElementById("go").onclick = go;
+    document.getElementById("nm").onkeydown = e => { if (e.key === "Enter") go(); };
+  }
+
+  function frame(inner, text) {
+    const prev = LOGL.filter(l => l.who === "n" || l.who === "m").slice(-2);
+    // 화면 틀은 처음 한 번만 만든다 (결과 화면에서 돌아오면 다시 만든다)
+    if (!document.getElementById("stage")) {
+      app.innerHTML = `<div class="top"><span id="toplabel"></span><span class="tools"><button id="snd"></button><button id="lg">이전 대화 ☰</button></span></div>
+        <div class="stage" id="stage"><div class="bgs"></div><div class="shade"></div><div class="chars"></div><div class="badge"></div></div>
+        <div class="prev" id="prev"></div><div id="panel"></div>`;
+      document.getElementById("lg").onclick = openLog;
+      document.getElementById("snd").onclick = toggleMusic; soundLabel();
+      shownBg = null; shownCast = null;
+    }
+    document.getElementById("toplabel").textContent = fill(stage.b);
+    updateStage(text);
+    document.getElementById("prev").innerHTML = prev.map(l => `<div>${l.who === "m" ? "(" + esc(NAME) + ") " : ""}${esc(l.t)}</div>`).join("");
+    const panel = document.getElementById("panel"); panel.innerHTML = inner;
+    panel.querySelectorAll(".term").forEach(el => el.onclick = e => { e.stopPropagation(); el.classList.toggle("open"); });
+  }
+
+  function next() {
+    const x = queue.shift();
+    if (!x) return result();
+    if (x.k === "s") { stage = {b:x.b, d:x.d}; LOGL.push({who:"scene", t:fill(x.b)}); return next(); }
+    if (x.k === "if") { const b = x.test(R) ? x.then : (x.else || []); queue.unshift(...b); return next(); }
+    if (x.k === "v") { view = {bg:x.bg, cast:x.cast}; return next(); }
+    if (x.k === "flash") {
+      frame(`<div class="box">…</div>`);
+      const st = document.getElementById("stage"); st.classList.remove("warp"); void st.offsetWidth; st.classList.add("warp");
+      return setTimeout(next, 350);
+    }
+    if (x.k === "c") {
+      frame(`<div class="choices"><div class="q">${rich(x.q)}${foot(x.q)}</div>${x.o.map((o,i) => `<button data-i="${i}">${rich(o.t)}</button>`).join("")}</div>`, x.q);
+      app.querySelectorAll("button[data-i]").forEach(b => b.onclick = () => {
+        const o = x.o[+b.dataset.i];
+        R[x.id] = +b.dataset.i; PICKS.push({id:x.id, act:x.act, v:o.v, side:o.side});
+        ["e","w","h","m"].forEach(k => score[k] += o[k] || 0);
+        LOGL.push({who:"n", t:plain(x.q)}, {who:"pick", t:plain(o.t)});
+        next();
+      });
+      return;
+    }
+    const who = x.k === "m" ? `<div class="who me">${esc(NAME)} (속마음)</div>` : `<div class="who">내레이션</div>`;
+    frame(`<div class="box" id="bx">${who}<div class="${x.k === "m" ? "me" : ""}">${rich(x.t)}</div>${foot(x.t)}<div class="hint">클릭해서 계속 ▶</div></div>`, x.k === "m" ? "{이름}" : x.t);
+    LOGL.push({who:x.k, t:plain(x.t)});
+    document.getElementById("bx").onclick = next;
+  }
+
+  function result() {
+    music(BGM.result);
+    const t = typeOf(score), T = TYPES[t];
+    const ePct = Math.round(score.e / (score.e + score.w) * 100), hPct = Math.round(score.h / (score.h + score.m) * 100);
+    const actLine = a => PICKS.filter(p => p.act === a).map(p => `"${p.v}" → ${p.side}`).join(" / ");
+    const text = `[붕당에서 살아남기 결과] ${NAME}\n유형: ${T.root} → ${t} 계열의 관리\n계열: 동인 계열 ${ePct}% / 서인 계열 ${100 - ePct}%\n태도: 강경 ${hPct}% / 온건 ${100 - hPct}%\n` +
+      [1,2,3,4,5].map(a => `${a}막: ${actLine(a)}`).join("\n") +
+      `\n같은 계열 인물: ${T.people.map(p => p[0]).join(", ")}\n(분류 기준은 교육용 해석입니다.)`;
+    const bar = (l, r, lc, rc, ln, rn) => `<div class="bar"><div style="width:${l}%;background:${lc}">${l ? `${ln} ${l}%` : ""}</div><div style="width:${r}%;background:${rc}">${r ? `${rn} ${r}%` : ""}</div></div>`;
+    app.innerHTML = `
+      <h2>${esc(NAME)} 공, 당신이 조선의 관리였다면…</h2>
+      <div class="card"><h1>${T.root} → ${t} 계열의 관리</h1><p>${T.desc}</p></div>
+      <div class="card">
+        <div>계열</div>${bar(ePct, 100 - ePct, "var(--acc)", "var(--acc2)", "동인 계열", "서인 계열")}
+        <div>태도</div>${bar(hPct, 100 - hPct, "#8a3b2e", "#4f7a5a", "강경", "온건")}
+      </div>
+      <div class="card"><h3>나의 가치관 기록</h3><ul>${[1,2,3,4,5].map(a => `<li>${a}막: ${actLine(a)}</li>`).join("")}</ul>
+        <p class="note">3막은 성향 점수에 넣지 않았습니다.</p></div>
+      <div class="card"><h3>역사 속 ${t}</h3><p>${T.end}</p></div>
+      <div class="card"><h3>나와 같은 계열의 역사 인물</h3><ul>${T.people.map(p => `<li><b>${p[0]}</b> (${p[1]}) — ${p[2]}</li>`).join("")}</ul></div>
+      <div class="card"><h3>내 선택, 실제 역사에서는?</h3>
+        ${[1,2,3,4,5].map(a => `<details><summary>${HISTORY[a].title}</summary><p class="note">내 선택: ${actLine(a)}</p><ul>${HISTORY[a].body.map(b => `<li>${b}</li>`).join("")}</ul></details>`).join("")}</div>
+      <p class="note">분류 기준은 교육용 해석입니다. 실제 인물들은 한 가지 성향으로만 설명되지 않습니다.</p>
+      <div><button id="cp">학습지용 결과 텍스트 복사</button> <button id="re">처음부터 다시</button></div>
+      <textarea id="ta" style="display:none" readonly></textarea>`;
+    document.getElementById("cp").onclick = async () => {
+      try { await navigator.clipboard.writeText(text); document.getElementById("cp").textContent = "복사했습니다!"; }
+      catch { const ta = document.getElementById("ta"); ta.value = text; ta.style.display = "block"; ta.select(); }
+    };
+    document.getElementById("re").onclick = start;
+  }
+
+  start();
+}
+</script>
+</body>
+</html>
