@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>예송 어전회의</title>
+<meta name="claude:search" content="조선 현종 때의 예송 논쟁을 다루는 고등학교 한국사 수업 후 활동이다. 학생은 예조의 관리가 되어 상복 기간에 대한 의견서를 쓰고, 실록 사료에서 송시열과 허목의 주장을 찾아 비교하고, 반대편 인물과 토론한 뒤 예송에 대한 판단을 쓴다. 비주얼노벨처럼 궁궐 사진 배경과 얼굴 없는 실루엣 인물이 나오고, 결과는 패들렛에 붙일 글로 복사된다.">
+
+<meta name="theme-color" content="#1d1b18">
+<style>
+  :root { --bg:#1d1b18; --panel:#2a2723; --ink:#f1ece2; --dim:#b8ae9c; --acc:#c8553d; --line:#4a453d; --me:#f0c674; --ok:#5fae6e; --paper:#f4ecd8; --paperInk:#2a2216; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif; }
+  #app { max-width:820px; margin:0 auto; padding:14px; min-height:100vh; display:flex; flex-direction:column; gap:10px; }
+  .top { display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--dim); gap:8px; }
+  .top .tools { display:flex; gap:6px; }
+  .top button { font-size:13px; padding:6px 10px; }
+  /* 무대 */
+  .stage { position:relative; width:100%; aspect-ratio:2/1; max-height:42vh; border-radius:10px; overflow:hidden; background:#000; flex-shrink:0; }
+  .bgs, .bgl { position:absolute; inset:0; }
+  .bgl { opacity:0; transition:opacity .5s ease; } .bgl.in { opacity:1; }
+  .bgl img { width:100%; height:100%; object-fit:cover; }
+  .shade { position:absolute; left:0; right:0; bottom:0; height:45%; background:linear-gradient(transparent,#0007); z-index:1; }
+  .badge { position:absolute; left:8px; top:8px; background:#000a; color:#fff; font-size:13px; padding:4px 9px; border-radius:6px; z-index:3; }
+  .badge:empty { display:none; } .badge small { color:#ddd; margin-left:6px; }
+  .chars { position:absolute; left:14%; right:2%; bottom:0; height:82%; display:flex; justify-content:space-evenly; align-items:flex-end; z-index:2; opacity:0; transition:opacity .35s; }
+  .chars.in { opacity:1; }
+  .fw { position:relative; height:100%; aspect-ratio:600/740; overflow:hidden; transition:filter .25s; filter:drop-shadow(0 0 1.5px #fff5) drop-shadow(0 4px 6px #0008); }
+  .fw img { display:block; width:100%; }
+  .fw .tag { position:absolute; left:50%; bottom:2%; transform:translateX(-50%); background:#f5ecd6; color:#2a1d0e; border:1.5px solid #6b4f2a; border-radius:5px; font-size:13px; font-weight:bold; padding:0 8px; white-space:nowrap; }
+  .fw.dim { filter:brightness(.45); } .fw.speak { filter:drop-shadow(0 0 10px #ffe9a8); }
+  .chars .me-fig { position:absolute; left:-12%; bottom:0; height:84%; }
+  .stage.warp::after { content:""; position:absolute; inset:0; background:#fff; z-index:5; animation:warp .7s ease forwards; pointer-events:none; }
+  @keyframes warp { 0% { opacity:0 } 35% { opacity:1 } 100% { opacity:0 } }
+  /* 글 상자 */
+  .prev { font-size:13px; color:var(--dim); opacity:.75; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:18px; }
+  .box { background:var(--panel); border-radius:10px; padding:14px 16px; font-size:17px; line-height:1.7; cursor:pointer; }
+  .who { font-size:13px; color:var(--dim); margin-bottom:4px; }
+  .me { color:var(--me); }
+  .hint { font-size:13px; color:var(--dim); text-align:right; margin-top:6px; }
+  .foot { font-size:13px; color:var(--dim); border-top:1px solid var(--line); margin-top:8px; padding-top:6px; line-height:1.6; }
+  .foot b { color:var(--ink); }
+  .term { border-bottom:2px dotted var(--me); position:relative; cursor:help; }
+  .term .tip { display:none; position:absolute; left:0; bottom:130%; width:min(280px,80vw); background:#111e; color:#fff; font:14px/1.5 "Malgun Gothic",sans-serif; padding:9px 10px; border-radius:8px; z-index:6; }
+  .term:hover .tip, .term.open .tip { display:block; }
+  button { font:inherit; font-size:16px; padding:12px 14px; border-radius:8px; border:1px solid var(--line); background:#35312b; color:var(--ink); cursor:pointer; text-align:left; touch-action:manipulation; }
+  button:disabled { opacity:.45; cursor:default; }
+  button.primary { background:var(--acc); border-color:var(--acc); text-align:center; font-weight:bold; width:100%; }
+  button.no { border-color:#a33; background:#3a2020; } button.yes { border-color:var(--ok); background:#1f3324; }
+  input, textarea { font:inherit; font-size:17px; padding:11px 12px; border-radius:8px; border:1px solid var(--line); background:#35312b; color:var(--ink); width:100%; }
+  textarea { min-height:84px; resize:vertical; line-height:1.6; }
+  .col { display:flex; flex-direction:column; gap:10px; }
+  .task { background:#3a2a22; border:2px solid var(--acc); border-radius:10px; padding:11px 14px; font-size:16px; line-height:1.6; }
+  .task b { color:#ffd9a0; } .task .count { float:right; font-size:14px; color:#ffd9a0; }
+  .feedback { background:#1f3324; border:1px solid var(--ok); border-radius:10px; padding:11px 14px; font-size:15.5px; line-height:1.7; }
+  .feedback h4 { margin:0 0 4px; color:#9fe0a9; }
+  .warn { font-size:14px; color:#ffb4a0; min-height:20px; }
+  /* 사료 카드 */
+  .source { background:var(--paper); color:var(--paperInk); border-radius:6px; padding:14px 15px 8px; font-size:17.5px; line-height:2; box-shadow:0 2px 0 #c9b98f, 0 6px 14px #0006; font-family:"Batang","AppleMyungjo",serif; }
+  .source .who2 { font-family:"Malgun Gothic",sans-serif; font-size:13px; color:#7a6a48; margin-bottom:4px; }
+  .seg { cursor:pointer; border-radius:4px; padding:2px 1px; -webkit-tap-highlight-color:transparent; }
+  .seg:hover { background:#e6d8b2; }
+  .seg.wrong { animation:shake .35s; background:#f2c4b8; }
+  .seg.found { background:#ffe27a; box-shadow:inset 0 -3px 0 #e0a800; }
+  .seg.found::before { content:attr(data-n); font-family:"Malgun Gothic",sans-serif; font-size:12px; font-weight:bold; color:#c8553d; margin-right:3px; }
+  @keyframes shake { 0%,100% { transform:none } 25% { transform:translateX(-3px) } 75% { transform:translateX(3px) } }
+  .source .term { border-bottom-color:#b07a00; }
+  .src { font-family:"Malgun Gothic",sans-serif; font-size:12px; color:#7a6a48; text-align:right; margin-top:4px; }
+  .src a { color:#7a6a48; }
+  details { font-family:"Malgun Gothic",sans-serif; font-size:14px; color:#5a4d33; border-top:1px dashed #c9b98f; margin-top:4px; padding-top:4px; line-height:1.7; }
+  summary { cursor:pointer; color:#7a6a48; }
+  /* 상황 카드와 의견서 */
+  .cards2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .pick { background:var(--panel); border:2px solid var(--line); border-radius:10px; padding:11px 12px; font-size:15px; line-height:1.6; cursor:pointer; }
+  .pick h3 { margin:0 0 4px; font-size:18px; }
+  .pick.on { border-color:var(--me); background:#3b3322; }
+  .frame { background:var(--paper); color:var(--paperInk); border-radius:8px; padding:12px 14px; font-size:16.5px; line-height:1.9; }
+  .frame .blank { display:inline-block; min-width:54px; text-align:center; border-bottom:2px solid var(--paperInk); font-weight:bold; }
+  .frame textarea, .frame input { background:#fffaf0; color:var(--paperInk); border-color:#c9b98f; margin:4px 0; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chips button { font-size:14px; padding:6px 10px; border-radius:16px; }
+  .chipnote { font-size:13px; color:var(--dim); }
+  /* 정리표 */
+  table { width:100%; border-collapse:collapse; font-size:15px; line-height:1.55; background:var(--panel); border-radius:10px; overflow:hidden; }
+  th, td { border-bottom:1px solid var(--line); padding:8px 9px; vertical-align:top; text-align:left; }
+  th { background:#35312b; } td:first-child { color:var(--dim); width:18%; }
+  table.cmp th.mine, table.cmp td.mine { background:#3b3322; border-left:2px solid var(--me); border-right:2px solid var(--me); }
+  table.cmp th.mine { color:var(--me); }
+  @media (max-width:700px) { table.cmp { font-size:12px; line-height:1.45; table-layout:fixed; } table.cmp th, table.cmp td { padding:5px 4px; word-break:keep-all; overflow-wrap:anywhere; } table.cmp td:first-child, table.cmp th:first-child { width:17%; } }
+  /* 토론 */
+  .chat { display:flex; flex-direction:column; gap:8px; }
+  .bub { max-width:88%; padding:9px 12px; border-radius:12px; font-size:16px; line-height:1.6; }
+  .bub.them { background:var(--paper); color:var(--paperInk); align-self:flex-start; border-bottom-left-radius:3px; }
+  .bub.mine { background:#4a3a2c; align-self:flex-end; border-bottom-right-radius:3px; }
+  .bub .nm { display:block; font-size:12px; opacity:.7; margin-bottom:2px; }
+  .recon { font-size:12px; color:var(--dim); text-align:center; }
+  .sendrow { display:flex; gap:6px; } .sendrow button { flex-shrink:0; text-align:center; }
+  /* 결과 */
+  .card { background:var(--panel); border-radius:10px; padding:14px; line-height:1.7; font-size:15.5px; }
+  .card h3 { margin:0 0 6px; font-size:16px; color:var(--me); }
+  .note { font-size:13px; color:var(--dim); }
+  h1, h2 { margin:6px 0; }
+  #log { position:fixed; inset:0; background:#000c; display:none; z-index:10; }
+  #log .in { max-width:760px; margin:20px auto; background:var(--panel); border-radius:12px; padding:14px; height:calc(100vh - 40px); display:flex; flex-direction:column; }
+  #log .list { overflow-y:auto; flex:1; line-height:1.7; font-size:15px; } #log .list p { margin:0 0 8px; }
+  .hidden { display:none !important; }
+
+  /* ===================== 휴대폰 (세로 화면) ===================== */
+  @media (max-width:700px) {
+    #app { padding:8px 8px calc(10px + env(safe-area-inset-bottom)); gap:8px; min-height:100dvh; }
+    .stage { aspect-ratio:auto; height:34dvh; max-height:none; border-radius:8px; }
+    .chars { left:22%; right:-2%; height:84%; justify-content:center; }
+    .fw { height:auto; flex:0 0 44%; margin:0 -7%; }
+    .chars .me-fig { left:-28%; width:36%; height:auto; margin:0; }
+    .fw.speak { z-index:2; } .fw .tag { font-size:11px; }
+    .box { font-size:16.5px; padding:13px 14px; }
+    .cards2 { grid-template-columns:1fr; }
+    .source { font-size:17px; }
+    .term .tip { position:fixed; left:5vw; right:5vw; top:12vh; bottom:auto; width:auto; }
+    #log .in { margin:8px; height:calc(100dvh - 16px); }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="log"><div class="in"><div class="top"><b style="color:var(--ink);font-size:16px">이전 대화</b><button id="logx">닫기 ✕</button></div><div class="list" id="loglist"></div></div></div>
+<script>
+// =====================================================================
+// 교사용 설정 1: 용어집 ([[낱말]]로 표시하면 말풍선과 각주가 뜬다)
+// =====================================================================
+const GLOSSARY = {
+  "예조": "나라의 의례·제사·외교·교육을 맡은 관청. 왕실의 장례 예법도 예조가 정했다.",
+  "자의대비": "인조의 두 번째 왕비. 효종에게는 새어머니가 된다.",
+  "상복": "가족이 죽었을 때 슬픔을 나타내려고 입는 옷. 죽은 사람과의 관계에 따라 입는 기간이 달랐다.",
+  "종묘": "역대 왕과 왕비의 신주를 모신 사당. '종묘를 잇는다'는 것은 왕위를 이어받았다는 뜻이다.",
+  "자최": "상복의 한 종류. 어머니가 아들을 위해 입는 상복이다.",
+  "기년복": "1년 동안 입는 상복.",
+  "대공복": "9개월 동안 입는 상복.",
+  "장자": "대를 이을 맏아들. 허목은 '맏아들이 죽어 대를 이은 둘째 아들도 장자라 부른다'고 보았다.",
+  "서자": "보통은 첩이 낳은 아들. 송시열은 '맏아들이 아닌 둘째 이하 아들 모두'라는 뜻으로 보았다.",
+  "예서": "예법을 적은 옛 책. 『의례』 같은 유교 경전과 그 풀이.",
+  "국제": "조선 나라에서 정해 둔 제도와 법.",
+  "경국대전": "조선의 기본 법전. 성종 때 완성되었다. 상복을 얼마나 입는지 같은 예법 규정도 들어 있다.",
+  "기해예송": "1659년(기해년) 효종이 세상을 떠난 뒤 일어난 첫 번째 예송.",
+  "갑인예송":"1674년(갑인년) 인선왕후가 세상을 떠난 뒤 일어난 두 번째 예송.",
+  "국조 전례": "조선 나라에서 정해 둔 예법 규정.",
+  "기해년": "1659년. 효종이 세상을 떠난 해 (1차 예송, 기해예송).",
+  "상소": "신하나 선비가 왕에게 올리는 글.",
+  "정체": "아버지를 바르게 이은 정통 후계자라는 뜻.",
+  "당파성론": "일제가 식민 지배를 정당화하려고 내세운 주장. '조선 사람은 본래 편을 갈라 싸우기만 해서 스스로 발전할 수 없다'고 왜곡했다.",
+};
+
+// =====================================================================
+// 교사용 설정 2: 등장인물 그림 (프로토타입/인물/<img>.png)
+// 관복 색은 당시 품계에 맞춤: 송시열(우찬성, 종1품)=홍포, 허목(장령, 정4품)=청포
+// =====================================================================
+const CAST = {
+  "동료 관리": "관리_녹포",
+  "송시열": "관리_홍포",
+  "허목": "관리_청포",
+  "현종": "왕",
+  "자의대비": "대비_상복",
+  "대신들": "관리무리_사모",
+};
+const ME_IMG = "관리_녹포";
+
+// =====================================================================
+// 교사용 설정 3: 배경음악 (프로토타입/음악/<곡>.mp3)
+// =====================================================================
+const BGM = { court:"조정", yesong:"조정", debate:"긴장", result:"결과" };
+const BGM_VOLUME = 0.35, BGM_START_ON = true;
+
+// =====================================================================
+// 교사용 설정 4: 토론 (낱말 인식). 모든 대사는 실록에 남은 주장에서 가져왔다.
+//   상대: 의견서에서 1년을 고르면 허목, 3년을 고르면 송시열
+// =====================================================================
+const DEBATE = {
+  "송시열": {   // 학생이 3년을 고른 경우
+    side: "1년", party: "서인",
+    open: "그러나 효종 대왕께서는 맏아들이 아니셨소. 임금이 되셨다 하여 집안의 순서까지 바뀌지는 않소. 그러니 1년이 예에 맞소.",
+    rules: [
+      { words:["왕","임금","왕위","종묘","정통","대를","후계","나라를"], say:"임금이 되셨다 하여 둘째가 맏아들이 되지는 않소. 예를 만든 근본 뜻은 맏이와 둘째를 구별하여 차례를 지키는 데 있소." },
+      { words:["법","규칙","규정","국가","나라","전례","제도"], say:"나라의 법으로도 부모는 아들이 맏이든 둘째든 모두 1년을 입소. 이미 그 법에 따라 정한 것이오." },
+      { words:["경전","예서","책","의례","장자","적자","풀이","주석"], say:"예서에서 말하는 '서자'는 첩의 아들만이 아니오. 둘째 이하 아들도 모두 서자라 부르오. 효종 대왕께서도 둘째이시오." },
+      { words:["마음","슬픔","슬프","효도","효심","도리","공경","존경","감정","사랑"], say:"슬픔은 마음에 있는 것이고, 상복을 입는 기간은 정해진 예를 따르는 것이오." },
+    ],
+    fallback: ["그 말의 근거는 무엇이오? 예는 마음이 아니라 예서와 법에 따라 정하는 것이오.", "예는 한 사람의 뜻이 아니라 오래 지켜 온 질서를 따르는 것이오."],
+    close: "공의 말에도 일리가 있소. 다만 나는 맏이와 둘째의 차례를 지키는 예를 더 무겁게 보오.",
+  },
+  "허목": {     // 학생이 1년을 고른 경우
+    side: "3년", party: "남인",
+    open: "그러나 효종 대왕께서는 대를 이어 종묘를 맡으셨소. 대를 이은 아들은 둘째라도 장자로 대우하는 것이 예서에 분명하오. 그러니 3년이 맞소.",
+    rules: [
+      { words:["둘째","차남","서자","순서","차례","맏이","맏아들","첫째","형"], say:"예서의 풀이에 '맏아들이 죽으면 둘째 아들을 세우고 역시 장자라 부른다' 하였소. 효종 대왕은 둘째로서 대를 이으신 장자이시오." },
+      { words:["법","규칙","규정","국가","나라","전례","제도"], say:"처음 상복을 정할 때는 상을 당해 너무 황급하여 예를 자세히 살피지 못한 것이오. 3년은 경전에 근거한 예요." },
+      { words:["같","똑같","평등","사대부","일반","보통","예외"], say:"3년의 복은 아버지와 임금, 그리고 대를 이을 장자를 위해 입는 것이오. 모두 지극히 높기 때문이오." },
+      { words:["마음","슬픔","슬프","효도","효심","도리","공경","존경","감정","사랑"], say:"상복은 마음만이 아니라 대를 이은 분을 얼마나 무겁게 대하는지를 나타내는 것이오." },
+    ],
+    fallback: ["그 말의 근거는 무엇이오? 3년의 예는 경전에 분명히 적혀 있소.", "나라의 큰 상사는 예제가 엄하니, 작은 의식이라도 문란하게 할 수 없소."],
+    close: "공의 말에도 일리가 있소. 다만 나는 대를 이은 임금의 정통을 더 무겁게 보오.",
+  },
+};
+function debateReply(who, text, used) {
+  const D = DEBATE[who];
+  const hit = D.rules.find((r, i) => !used.includes(i) && r.words.some(w => text.includes(w)));
+  if (hit) { used.push(D.rules.indexOf(hit)); return hit.say; }
+  const f = D.fallback.find(l => !used.includes(l)) || D.fallback[D.fallback.length - 1];
+  used.push(f); return f;
+}
+
+// =====================================================================
+// 대본
+// s=장면 표시, v=그림(배경·인물), n=내레이션, say=인물 대사, m=속마음, flash=시간 이동
+// write1=의견서, src=사료 과제, table=정리표, debate=토론, judge=판단 쓰기, if=조건
+// =====================================================================
+const N = t => ({k:"n", t}), M = t => ({k:"m", t}), S = (b, d) => ({k:"s", b, d}), F = {k:"flash"};
+// 내용 확인 문제 (평가): 첫 번째 시도에서 맞힌 것만 점수로 센다
+const Q = (id, q, opts, ans, explain) => ({k:"quiz", id, q, opts, ans, explain});
+const SAY = (who, t) => ({k:"say", who, t});
+const V = (bg, cast = []) => ({k:"v", bg, cast});
+
+const SCRIPT = [
+  S("1659년 · 효종 승하", "예조"), V("court", ["동료 관리"]),
+  N("1659년 5월. 효종 임금이 세상을 떠났다. {이름}은(는) 나라의 예법을 맡은 [[예조]]의 관리다."),
+  SAY("동료 관리", "{이름} 공, 큰일이오. 효종 임금께서 승하하셨소. 이때 [[상복]] 입는 기간과 관련하여 여러 이야기가 나오고 있는데, 어찌하면 좋겠소?"),
+  Q("상복을 입는 사람", "이 논쟁에서 <b>상복을 입는 사람</b>은 누구인가요?",
+    ["인목대비", "자의대비", "인현왕후", "인선왕후"], 1,
+    "상복을 입는 사람은 <b>자의대비</b>입니다. 인조의 두 번째 왕비로, 효종에게는 새어머니가 됩니다."),
+  M("잠깐, 이 논쟁… 수업 시간에 배웠는데. 이 예송의 이름이 뭐였지?"),
+  Q("1차 예송의 이름", "1659년 효종이 세상을 떠난 뒤 일어난 <b>이 예송의 이름</b>은 무엇일까요?",
+    ["갑인예송", "경신환국", "기해예송", "기사환국"], 2,
+    "<b>기해예송</b>입니다. 기해년(1659)에 일어나서 붙은 이름이에요. 환국은 숙종 때 집권 붕당이 한꺼번에 바뀐 사건입니다."),
+  N("[[자의대비]]는 효종의 새어머니다. 당시 예법으로 어머니는 맏아들이 죽으면 3년, 둘째 아들부터는 1년 상복을 입는다."),
+  SAY("동료 관리", "그런데 효종 임금께서는 인조 임금의 둘째 아들이셨소. 맏아들 소현세자가 일찍 세상을 떠나서 왕위를 이으셨지."),
+  SAY("동료 관리", "{이름} 공, 자의대비께서 효종 임금을 위해 사대부의 예법에 따라 상복을 1년 입으시는 것이 옳겠소, 아니면 왕이시니 사대부의 예법을 적용하지 않고 상복을 3년 입으시는 것이 옳겠소? 공의 의견을 정리해 보시오."),
+  {k:"write1"},
+
+  S("1660년 · 조정의 논쟁", "대신들의 의견"), V("yesong", ["송시열", "자의대비", "허목"]),
+  N("{이름}의 의견서가 올라갔다. 조정의 대신과 선비들도 저마다 의견을 올렸다."),
+  N("그중 두 사람의 글을 살펴보자. 장령 허목과 우찬성 송시열이다."),
+  {k:"src", id:"허목", who:"허목",
+    title:"📜 장령 허목의 상소 (1660년, 일부)",
+    segs:["효종께서는 인조의 둘째 [[장자]]로서", "이미 [[종묘]]를 이었으니,",
+          "대왕대비께서 효종을 위하여 [[자최]] 3년을 입어야 할 것은",
+          "예제로 보아 의심할 것이 없는 일인데,", "지금 강등을 하여 [[기년복]](1년)으로 한 것입니다."],
+    steps:[
+      { name:"주장", ok:[2], task:"허목이 자의대비의 상복을 <b>몇 년</b> 입어야 한다고 주장하는지 드러나는 부분을 눌러 보세요.",
+        hints:["'몇 년'이라는 숫자가 들어간 부분 중, 허목이 '해야 한다'고 말하는 곳을 찾아보세요.", "힌트: '3년'이 들어간 부분이에요."],
+        near:{ 4:"이 부분은 허목이 '잘못되었다'고 지적하는 지금의 결정(1년)이에요. 허목이 '해야 한다'고 주장하는 부분을 찾아보세요." },
+        fb:"허목은 <b>3년</b>을 주장했습니다. '지금 1년으로 한 것'은 허목이 잘못이라고 지적하는 부분이에요." },
+      { name:"이유", ok:[1], task:"그렇다면 허목이 3년이어야 한다고 본 <b>이유</b>는 무엇일까요? 이유가 드러나는 부분을 눌러 보세요.",
+        hints:["'~이니'(~이기 때문에)라는 말로 이유를 대는 부분을 찾아보세요.", "힌트: 효종이 무엇을 이었는지 말하는 부분이에요."],
+        near:{ 0:"'둘째 장자'는 허목이 효종을 부르는 말이에요. 그렇게 부를 수 있는 까닭, 곧 효종이 무엇을 했는지 말하는 부분을 찾아보세요." },
+        fb:"효종이 <b>이미 종묘를 이었기</b> 때문, 곧 왕위를 이어 대를 이었기 때문입니다. 그래서 둘째라도 장자(대를 이은 맏아들)로 대해야 한다고 보았지요." }],
+    mcq:{ q:"허목은 효종을 어떻게 보고 있나요?",
+      opts:["둘째 아들이니 맏아들과 다르게 대해야 할 사람", "둘째지만 대를 이었으니 맏아들(장자)로 대해야 할 사람", "왕이 아니라 신하와 같은 사람"],
+      ans:1, hint:"허목은 효종을 '둘째 ○○'라고 불렀어요. 무엇이었나요?" },
+    cite:"『현종실록』 1년 3월 16일", url:"kra_10103016_003",
+    full:"소현(昭顯)이 이미 세상을 일찍 뜨고 효종이 인조의 둘째 장자로서 이미 종묘를 이었으니, 대왕 대비께서 효종을 위하여 자최 3년을 입어야 할 것은 예제로 보아 의심할 것이 없는 일인데, 지금 강등을 하여 기년 복제로 한 것입니다."},
+  {k:"src", id:"송시열", who:"송시열",
+    title:"📜 우찬성 송시열의 의견 (1660년, 일부 · 쉽게 고쳐 씀)",
+    segs:["둘째 아들부터 그 아래는 비록 임금과 어머니가 같은 동생이라도 역시 [[서자]]라고 부릅니다.",
+          "그렇다면 효종 대왕이 인조 대왕의 서자가 되어도 상관없는 일입니다.",
+          "'서(庶)'란 천하다는 뜻이 아니라", "바로 '중(衆)', 곧 '여럿'이라는 뜻입니다."],
+    steps:[
+      { name:"효종을 부르는 말", ok:[1], task:"송시열이 효종을 <b>무엇이라고 부르는지</b> 드러나는 부분을 눌러 보세요.",
+        hints:["'효종'이라는 이름이 나오는 부분을 찾아보세요."],
+        fb:"송시열은 효종을 <b>'서자'</b>라고 불렀습니다." },
+      { name:"이유", ok:[0], task:"송시열이 효종을 서자라고 부를 수 있다고 본 <b>이유</b>가 드러나는 부분을 눌러 보세요.",
+        hints:["서자가 누구를 가리키는 말인지 설명하는 부분을 찾아보세요.", "힌트: '둘째 아들부터'로 시작하는 부분이에요."],
+        near:{ 2:"이 부분은 '서'라는 글자의 뜻풀이예요. 효종이 왜 서자인지, 서자가 '누구'를 가리키는지 말하는 부분을 찾아보세요.",
+               3:"이 부분은 '서'라는 글자의 뜻풀이예요. 효종이 왜 서자인지, 서자가 '누구'를 가리키는지 말하는 부분을 찾아보세요." },
+        fb:"<b>둘째 아들부터는 임금의 친동생이라도 서자</b>라고 부르기 때문입니다. 효종은 둘째 아들이니 서자, 곧 맏아들이 아닌 아들이고, 그래서 맏아들의 3년이 아니라 <b>1년</b>이 맞다고 보았지요." }],
+    mcq:{ q:"송시열이 말하는 '서자'는 어떤 뜻인가요?",
+      opts:["첩이 낳은 아들", "맏아들이 아닌 둘째 이하 아들", "왕이 될 자격이 없는 아들"],
+      ans:1, hint:"송시열은 '서'가 '천하다'가 아니라 '여럿'이라는 뜻이라고 했어요." },
+    cite:"『현종실록』 1년 4월 16일", url:"kra_10104016_004",
+    full:"이른바 서자라는 것이 첩의 자식임은 물론이나 그러나 차적자부터 그 이하는 비록 임금의 동모제(同母弟)라도 역시 서자라고 이르기 때문에, … 그렇다면 효종 대왕이 인조 대왕 서자가 되어도 상관없는 일입니다. '서(庶)'란 천하다는 뜻이 아니라 바로 '중(衆)'의 뜻인 것입니다."},
+  {k:"table"},
+
+  S("토론", "실록에 남은 주장을 바탕으로 재구성"), {k:"debate"},
+
+  S("1659년의 결정", ""), V("court", ["대신들"]),
+  N("결국 자의대비의 상복은 1년으로 정해졌다. 송시열 등 서인의 주장과 같은 결론이었다. 기해년(1659)에 일어난 이 논쟁을 [[기해예송]]이라 한다."),
+  {k:"if", test: R => R.side === "1년",
+    then:[N("{이름}의 의견대로 되었다.")],
+    else:[N("{이름}의 의견과는 다르게 되었다.")]},
+  N("그런데 이 결정의 공식 근거는 '둘째 아들이라서'가 아니었다. 영의정 정태화는 나라의 법전인 『[[경국대전]]』을 따르자고 했다."),
+  N("『경국대전』에는 맏아들과 둘째 이하 아들을 구분하지 않고, 아들이 죽으면 부모가 모두 [[기년복]](1년)을 입도록 되어 있었다."),
+  N("덕분에 효종이 맏아들인지 둘째인지 결론 내리지 않고도, 1년으로 일을 마무리할 수 있었다."),
+  M("결론은 1년인데, 정작 '효종은 맏아들인가, 둘째인가'라는 질문에는 답하지 않고 넘어간 거구나."),
+  N("허목의 상소 뒤에도 논쟁은 이어졌지만, 1년이라는 결정은 바뀌지 않았다. 그러나 효종을 맏아들로 대우할지 둘째 아들로 대우할지 정하지 않고 넘긴 것이 훗날 다시 논쟁이 터지는 불씨가 된다."),
+  Q("1차 예송의 결과", "기해예송에서 받아들여진 상복 기간과, 그와 같은 주장을 편 붕당은?",
+    ["1년 · 서인", "3년 · 남인", "1년 · 남인", "3년 · 서인"], 0,
+    "<b>1년, 서인</b>입니다. 송시열 등 서인은 1년, 허목 등 남인은 3년을 주장했고, 1년으로 정해졌습니다."),
+  F,
+
+  S("1674년 · 2차 예송", "갑인예송"), V("yesong", ["자의대비"]),
+  N("15년 뒤, 1674년. 효종의 왕비 인선왕후가 세상을 떠났다. 자의대비는 아직 살아 있었고, 인선왕후는 자의대비의 며느리다."),
+  N("다시 같은 질문이 나왔다. 자의대비는 며느리를 위해 상복을 얼마나 입어야 하는가?"),
+  Q("2차 예송의 이름", "1674년 인선왕후가 세상을 떠난 뒤 일어난 <b>이 예송의 이름</b>은 무엇일까요?",
+    ["기해예송", "갑인예송", "갑술환국", "기사환국"], 1,
+    "<b>갑인예송</b>입니다. 갑인년(1674)에 일어나서 붙은 이름이에요."),
+  N("15년 전에는 『경국대전』 덕분에 고민할 필요가 없었다. 아들은 맏이든 둘째든 모두 1년이었기 때문이다."),
+  N("그런데 『경국대전』은 며느리를 다르게 정해 두었다. 맏며느리는 1년, 그 밖의 며느리는 [[대공복]](9개월)이다."),
+  N("인선왕후를 맏며느리로 보려면 효종을 맏아들로 봐야 하고, 그 밖의 며느리로 보려면 효종을 둘째로 봐야 한다. 15년 전에 미뤄 둔 질문이 다시 돌아온 것이다."),
+  N("예조는 며느리 인선왕후의 상복 입는 기간을 처음에 1년으로 정했다가 곧 9개월로 고쳤다. 효종을 둘째 아들로 본 셈이다."),
+  V("court", ["현종"]),
+  N("며칠 뒤, 대구의 선비 도신징이 올린 [[상소]]가 현종에게 도착했다. 현종이 {이름}에게 상소를 건넨다."),
+  SAY("현종", "이 선비의 말이 옳은지 살펴보고 아뢰라."),
+  {k:"src", id:"도신징", who:"현종",
+    title:"📜 도신징의 상소 (1674년, 일부)",
+    segs:["「대왕대비께서 인선왕후를 위해 입는 복을", "처음에는 [[기년복]]으로 정하였다가 나중에 [[대공복]]으로 고쳤는데,",
+          "이는 어떤 전례를 따른 것입니까?",
+          "[[기해년]] 국상 때에는 이미 '[[국조 전례]]에 따라 거행한다'고 하였는데,",
+          "오늘날 정한 대공복은 또 국조 전례에 벗어났으니,", "왜 이렇게 앞뒤가 다르단 말입니까.」"],
+    steps:[
+      { name:"모순", ok:[3, 4], labels:["①", "②"],
+        task:"도신징은 조정이 <b>\"앞뒤가 다르다\"</b>고 따지고 있습니다. 서로 맞지 않는 <b>두 부분</b>을 찾아 눌러 보세요.",
+        hints:["'15년 전에는 어떻게 했다'는 부분과 '이번에는 어떻게 했다'는 부분을 찾아보세요.", "힌트: 두 부분 모두 '국조 전례'라는 말이 들어 있어요."],
+        fb:"<b>①</b> 15년 전(1659)에는 \"나라의 법(국조 전례)을 따른다\"며 효종을 위해 1년을 입었습니다.<br><b>②</b> 그런데 이번(1674)에는 같은 나라의 법에서 <b>둘째 며느리</b>에게 입는 9개월을 골랐습니다.<br>→ 도신징은 \"나라의 법에는 맏아들과 맏며느리 모두 1년이라 되어 있다. 15년 전에 나라의 법을 따랐다면, 이번에도 맏며느리의 1년이어야 한다\"고 따진 것입니다. 9개월은 효종을 둘째로 본다는 뜻이니까요." }],
+    mcq:{ q:"도신징이 주장의 근거로 내세운 것은 무엇일까요?",
+      opts:["효종은 둘째 아들이라는 사실", "나라에서 정해 둔 예법 규정(국조 전례)", "왕의 명령이니 무조건 따라야 한다는 것"],
+      ans:1, hint:"상소에서 도신징이 두 번이나 말한 낱말이 무엇이었나요?" },
+    cite:"『현종실록』 15년 7월 6일", url:"kra_11507006_001",
+    full:"대왕 대비께서 인선 왕후를 위해 입는 복에 대해 처음에는 기년복으로 정하였다가 나중에 대공복으로 고쳤는데 이는 어떤 전례를 따라 한 것입니까? 대체로 큰아들이나 큰며느리를 위해 입는 복은 모두 기년의 제도로 되어 있으니 이는 국조 경전에 기록되어 있는 바입니다. 그리고 기해년 국상 때에 대왕 대비께서 입은 기년복의 제도에 대해서 이미 '국조 전례에 따라 거행한다.'고 하였는데, 오늘날 정한 대공복은 또 국조 전례에 벗어났으니, 왜 이렇게 전후가 다르단 말입니까."},
+  N("현종은 도신징의 상소를 받아들였다."),
+  SAY("현종", "경들이 선왕을 [[정체]]가 아니라 하였으니, 임금에게 박하게 한 것이다. 처음 나라 전례에 정해진 기년복(1년)으로 정하여 행하라."),
+  N("상복은 1년으로 바뀌었다. 효종을 맏아들로 보아 맏며느리의 1년을 입어야 한다는 남인의 주장이 받아들여진 것이다."),
+  N("9개월을 정했던 예조의 관리들은 감옥에 갇혔고, 얼마 뒤 조정의 주도권은 남인에게 넘어갔다."),
+  Q("2차 예송의 결과", "갑인예송에서 받아들여진 상복 기간과, 그와 같은 주장을 편 붕당은?",
+    ["9개월 · 서인", "1년 · 서인", "9개월 · 남인", "1년 · 남인"], 3,
+    "<b>1년, 남인</b>입니다. 서인은 9개월(둘째 며느리), 남인은 1년(맏며느리)을 주장했고, 현종이 1년으로 정했습니다."),
+  {k:"judge"},
+];
+
+// =====================================================================
+// 엔진 (브라우저에서만 실행)
+// =====================================================================
+if (typeof module !== "undefined") {
+  module.exports = { SCRIPT, GLOSSARY, CAST, DEBATE, debateReply };
+} else {
+  const app = document.getElementById("app");
+  let NAME = "", R, queue, stage, LOGL, view, shownBg, shownCast;
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const fill = t => t.replaceAll("{이름}", NAME);
+  const plain = t => fill(t).replace(/\[\[(.+?)\]\]/g, "$1");
+  const rich = t => esc(fill(t)).replace(/\[\[(.+?)\]\]/g, (_, w) => `<span class="term" tabindex="0">${w}<span class="tip"><b>${w}</b> ${GLOSSARY[w] || ""}</span></span>`);
+  const terms = t => [...new Set([...t.matchAll(/\[\[(.+?)\]\]/g)].map(m => m[1]))];
+  const foot = t => { const ws = terms(t); return ws.length ? `<div class="foot">${ws.map(w => `<div><b>${w}</b>: ${GLOSSARY[w] || ""}</div>`).join("")}</div>` : ""; };
+  const $ = id => document.getElementById(id);
+
+  // ---- 배경음악 (휴대폰: 누른 순간에만 소리 허락 → 시작 버튼에서 첫 곡) ----
+  let musicOn = BGM_START_ON, nowTrack = null, actx = null, gain = null;
+  const player = new Audio(); player.loop = true; player.preload = "auto"; player.volume = 0;
+  const useGain = /^https?:/.test(location.protocol) && (window.AudioContext || window.webkitAudioContext);
+  function unlockAudio() {
+    if (useGain && !actx) { actx = new (window.AudioContext || window.webkitAudioContext)(); gain = actx.createGain(); gain.gain.value = 0;
+      actx.createMediaElementSource(player).connect(gain).connect(actx.destination); player.volume = 1; }
+    if (actx && actx.state === "suspended") actx.resume();
+  }
+  const getVol = () => gain ? gain.gain.value : player.volume, setVol = v => { if (gain) gain.gain.value = v; else player.volume = v; };
+  function fadeTo(target, ms, done) { const from = getVol(), t0 = performance.now();
+    const tick = () => { const r = Math.min(1, (performance.now() - t0) / ms); setVol(from + (target - from) * r); if (r < 1) setTimeout(tick, 30); else if (done) done(); }; tick(); }
+  function music(track) {
+    if (!track || track === nowTrack) return; nowTrack = track;
+    fadeTo(0, 400, () => { player.src = `음악/${track}.mp3`; if (musicOn) player.play().then(() => fadeTo(BGM_VOLUME, 800)).catch(() => {}); });
+  }
+  function soundLabel() { const b = $("snd"); if (b) b.textContent = musicOn ? "🔊 음악" : "🔇 음악"; }
+  function toggleMusic() { unlockAudio(); musicOn = !musicOn; soundLabel();
+    if (musicOn && nowTrack) player.play().then(() => fadeTo(BGM_VOLUME, 500)).catch(() => {}); else fadeTo(0, 300, () => player.pause()); }
+
+  // ---- 이전 대화 ----
+  $("logx").onclick = () => $("log").style.display = "none";
+  function openLog() {
+    $("loglist").innerHTML = LOGL.map(l => l.who === "scene" ? `<p><b>— ${esc(l.t)} —</b></p>` :
+      `<p class="${l.who === "m" ? "me" : ""}">${l.who ? `<b>${esc(l.who === "m" ? NAME : l.who)}</b> ` : ""}${esc(l.t)}</p>`).join("");
+    $("log").style.display = "block"; $("loglist").scrollTop = 1e9;
+  }
+
+  // ---- 무대: 한 번 만들고 바뀐 부분만 고친다 ----
+  const sprite = (img, name, cls) => `<div class="fw ${cls}" data-n="${esc(name)}"><img src="인물/${img}.png" alt="">${name ? `<div class="tag">${esc(name)}</div>` : ""}</div>`;
+  function frame(panelHtml, speaker) {
+    if (!$("stage")) {
+      app.innerHTML = `<div class="top"><span id="toplabel"></span><span class="tools"><button id="snd"></button><button id="lg">이전 대화 ☰</button></span></div>
+        <div class="stage" id="stage"><div class="bgs"></div><div class="shade"></div><div class="chars"></div><div class="badge"></div></div>
+        <div class="prev" id="prev"></div><div id="panel" class="col"></div>`;
+      $("lg").onclick = openLog; $("snd").onclick = toggleMusic; soundLabel(); shownBg = shownCast = null;
+    }
+    const st = $("stage");
+    music(BGM[view.music || view.bg]);
+    if (shownBg !== view.bg) {
+      shownBg = view.bg;
+      st.querySelector(".bgs").insertAdjacentHTML("beforeend", `<div class="bgl"><img src="배경/${view.bg}.jpg" alt=""></div>`);
+      const ls = st.querySelectorAll(".bgl"), top = ls[ls.length - 1]; void top.offsetWidth; top.classList.add("in");
+      setTimeout(() => ls.forEach(l => { if (l !== top) l.remove(); }), 600);
+    }
+    if (shownCast !== view.cast.join(",")) {
+      shownCast = view.cast.join(",");
+      const ch = st.querySelector(".chars"); ch.classList.remove("in");
+      ch.innerHTML = sprite(ME_IMG, NAME, "me-fig") + view.cast.map(n => sprite(CAST[n], n, "")).join("");
+      void ch.offsetWidth; ch.classList.add("in");
+    }
+    st.querySelectorAll(".fw").forEach(f => { const on = speaker && f.dataset.n === speaker;
+      f.classList.toggle("speak", !!on); f.classList.toggle("dim", !!speaker && !on && f.dataset.n !== NAME); });
+    st.querySelector(".badge").innerHTML = stage.b ? `${esc(fill(stage.b))}<small>${esc(fill(stage.d))}</small>` : "";
+    $("toplabel").textContent = fill(stage.b);
+    const last = LOGL.filter(l => l.who !== "scene").slice(-1)[0];
+    $("prev").textContent = last ? `${last.who === "m" ? "(" + NAME + ") " : last.who ? last.who + ": " : ""}${last.t}` : "";
+    const panel = $("panel"); panel.innerHTML = panelHtml;
+    panel.querySelectorAll(".term").forEach(el => el.onclick = e => {
+      if (el.closest(".seg") && el.classList.contains("open")) return;   // 사료 문장 안: 두 번째 누르면 문장 선택
+      e.stopPropagation(); const was = el.classList.contains("open");
+      document.querySelectorAll(".term.open").forEach(t => t.classList.remove("open")); if (!was) el.classList.add("open"); });
+    window.scrollTo({ top:0 });
+  }
+  const log = (who, t) => LOGL.push({ who, t });
+  // 문장 수 세기: 마침표·물음표·느낌표·줄바꿈으로 나누고, 4글자 이상인 것만 한 문장으로 센다
+  const sentences = t => t.split(/[.!?。…]+|\n+/).map(s => s.trim()).filter(s => s.replace(/\s/g, "").length >= 4).length;
+  const firstSentence = t => { const s = t.trim().split(/(?<=[.!?。])\s+|\n+/)[0].trim(); return s.length > 60 ? s.slice(0, 58) + "…" : s; };
+
+  // ---- 시작 ----
+  function start() {
+    app.innerHTML = `<h1>예송 어전회의</h1><p class="note">상복은 몇 년? 1659년 조정으로 들어가 의견서를 올려 봅시다. (약 20분)</p>
+      <div class="card col"><div>당신의 이름은?</div><input id="nm" placeholder="이름" autofocus><button class="primary" id="go">시작</button></div>`;
+    const go = () => {
+      NAME = $("nm").value.trim() || "홍길동";
+      R = { side:null, reason:"", src:{}, chat:[], judge:{ a:"", b:"" }, opponent:null, quiz:{} };
+      queue = [...SCRIPT]; stage = { b:"", d:"" }; LOGL = []; view = { bg:"court", cast:[] }; shownBg = shownCast = null;
+      unlockAudio(); if (musicOn) { nowTrack = BGM.court; player.src = `음악/${BGM.court}.mp3`; setVol(0); player.play().then(() => fadeTo(BGM_VOLUME, 800)).catch(() => {}); }
+      ["court", "yesong"].forEach(b => { const i = new Image(); i.src = `배경/${b}.jpg`; });
+      Object.values(CAST).forEach(c => { const i = new Image(); i.src = `인물/${c}.png`; });
+      next();
+    };
+    $("go").onclick = go; $("nm").onkeydown = e => { if (e.key === "Enter") go(); };
+  }
+
+  function next() {
+    const x = queue.shift();
+    if (!x) return result();
+    if (x.k === "s") { stage = { b:x.b, d:x.d }; log("scene", fill(x.b)); return next(); }
+    if (x.k === "v") { view = { bg:x.bg, cast:x.cast }; return next(); }
+    if (x.k === "if") { queue.unshift(...(x.test(R) ? x.then : (x.else || []))); return next(); }
+    if (x.k === "flash") { frame(`<div class="box">…</div>`); const st = $("stage"); st.classList.remove("warp"); void st.offsetWidth; st.classList.add("warp"); return setTimeout(next, 350); }
+    if (x.k === "write1") return write1();
+    if (x.k === "src") return source(x);
+    if (x.k === "table") return table();
+    if (x.k === "debate") return debate();
+    if (x.k === "judge") return judge();
+    if (x.k === "quiz") return quiz(x);
+    const who = x.k === "say" ? x.who : x.k === "m" ? "m" : "";
+    const label = x.k === "say" ? esc(x.who) : x.k === "m" ? `${esc(NAME)} (속마음)` : "내레이션";
+    frame(`<div class="box" id="bx"><div class="who ${x.k === "m" ? "me" : ""}">${label}</div><div class="${x.k === "m" ? "me" : ""}">${x.k === "say" ? "“" + rich(x.t) + "”" : rich(x.t)}</div>${foot(x.t)}<div class="hint">눌러서 계속 ▶</div></div>`, x.k === "say" ? x.who : (x.k === "m" ? NAME : null));
+    log(who, plain(x.t));
+    $("bx").onclick = e => { if (!e.target.closest(".term")) next(); };
+  }
+
+  // ---- 의견서 쓰기: 두 상황 카드 + 글쓰기 틀 ----
+  function write1() {
+    frame(`<div class="task"><b>의견서 올리기</b> · 두 가지 상황 중 하나를 고르고, 이유와 나의 생각을 써 보세요.</div>
+      <div class="cards2">
+        <div class="pick" data-s="1년"><h3>상복 1년</h3>효종은 둘째 아들이다. <b>사대부의 예법</b>에 따라 효종을 둘째 아들로 대해 1년을 입는다.</div>
+        <div class="pick" data-s="3년"><h3>상복 3년</h3>효종은 왕위를 이었다. 왕이니 <b>사대부의 예법을 적용하지 않고</b> 맏아들처럼 대우해 3년을 입는다.</div>
+      </div>
+      <div class="frame">나는 이 상황에서 상복을 <span class="blank" id="sideTxt">　?　</span> 동안 입는 게 맞다고 생각한다. 왜냐하면
+        <textarea id="why" maxlength="400" style="min-height:130px"></textarea></div>
+      <div class="chipnote">✍ <b>2문장 이상</b> 써 주세요. 왜 그렇게 생각하는지 이유를 쓰고, 마지막에는 <b>나의 생각</b>을 덧붙여 보세요.
+        <span id="scount" style="float:right">0 / 2 문장</span></div>
+      <div class="warn" id="warn"></div>
+      <button class="primary" id="send" disabled>의견서 올리기</button>`, NAME);
+    const check = () => { const n = sentences($("why").value);
+      $("scount").textContent = `${n} / 2 문장`; $("scount").style.color = n >= 2 ? "#9fe0a9" : "";
+      $("send").disabled = !(R.side && n >= 2);
+      $("warn").textContent = !R.side && n > 0 ? "위에서 1년과 3년 중 하나를 먼저 골라 주세요." : ""; };
+    document.querySelectorAll(".pick").forEach(p => p.onclick = () => {
+      document.querySelectorAll(".pick").forEach(q => q.classList.remove("on")); p.classList.add("on"); R.side = p.dataset.s; $("sideTxt").textContent = R.side; check(); });
+    $("why").oninput = check;
+    $("send").onclick = () => { R.reason = $("why").value.trim(); R.opponent = R.side === "1년" ? "허목" : "송시열";
+      log(NAME, `의견서: 상복은 ${R.side}. 왜냐하면 ${R.reason}`); next(); };
+  }
+
+  // ---- 사료 과제: 문장 눌러 찾기 → 해설 → 삼지선다 ----
+  // 사료 과제: 단계(steps)마다 정답 문장을 눌러 찾는다 (예: ① 주장 찾기 → ② 이유 찾기) → 확인 문제
+  function source(x) {
+    let si = 0, found = 0, miss = 0;
+    const stepTask = () => { const s = x.steps[si];
+      return `<span class="count" id="cnt">${found} / ${s.ok.length}</span><b>과제${x.steps.length > 1 ? ` ${si + 1}/${x.steps.length}` : ""}.</b> ${s.task}`; };
+    frame(`<div class="task" id="tk">${stepTask()}</div>
+      <div class="source"><div class="who2">${esc(x.title)}</div>
+        ${x.segs.map((t, i) => `<span class="seg" data-i="${i}">${rich(t)}</span>`).join(" ")}
+        <details><summary>원문 번역 더 보기</summary>${esc(x.full)}</details>
+        <div class="src">출처: ${esc(x.cite)} · <a href="https://sillok.history.go.kr/id/${x.url}" target="_blank" rel="noopener">원문 보기</a></div></div>
+      <div class="warn" id="hint"></div>
+      <div class="col" id="fbs"></div>
+      <div class="col hidden" id="mq"><div class="task"><b>확인.</b> ${esc(x.mcq.q)}</div>
+        ${x.mcq.opts.map((o, i) => `<button data-o="${i}">${"①②③"[i]} ${esc(o)}</button>`).join("")}<div class="warn" id="hint2"></div></div>
+      <button class="primary hidden" id="nx">다음 ▶</button>`, x.who);
+    const found_ = {};
+    document.querySelectorAll(".seg").forEach(seg => seg.onclick = e => {
+      const tm = e.target.closest(".term"); if (tm && !tm.classList.contains("open")) return;
+      document.querySelectorAll(".term.open").forEach(t => t.classList.remove("open"));
+      if (si >= x.steps.length) return;
+      const s = x.steps[si], i = +seg.dataset.i;
+      if (seg.classList.contains("found")) { $("hint").textContent = "이미 찾은 부분이에요. 다른 부분을 찾아보세요."; return; }
+      if (s.ok.includes(i)) {
+        seg.classList.add("found"); seg.dataset.n = s.labels ? s.labels[s.ok.indexOf(i)] : `✔${s.name} `; found++;
+        (found_[si] = found_[si] || []).push(i);
+        $("cnt").textContent = `${found} / ${s.ok.length}`;
+        $("hint").textContent = found < s.ok.length ? "좋아요! 나머지 한 부분도 찾아보세요." : "";
+        if (found === s.ok.length) {
+          $("fbs").insertAdjacentHTML("beforeend", `<div class="feedback"><h4>✔ 찾았습니다! · ${esc(s.name)}</h4>${s.fb}</div>`);
+          si++; found = 0; miss = 0;
+          if (si < x.steps.length) { $("tk").innerHTML = stepTask(); $("tk").scrollIntoView({ behavior:"smooth" }); }
+          else {
+            R.src[x.id] = x.steps.map((st, k) => `${st.name}: "${st.ok.map(j => plain(x.segs[j])).join(" … ")}"`).join(" / ");
+            log("", `[${x.id} 사료] ${R.src[x.id]}`); $("tk").classList.add("hidden");
+            $("mq").classList.remove("hidden"); $("fbs").scrollIntoView({ behavior:"smooth" });
+          }
+        }
+      } else {
+        seg.classList.remove("wrong"); void seg.offsetWidth; seg.classList.add("wrong");
+        $("hint").textContent = (s.near && s.near[i]) || s.hints[Math.min(miss++, s.hints.length - 1)];
+      }
+    });
+    document.querySelectorAll("#mq button").forEach(b => b.onclick = () => {
+      if (+b.dataset.o === x.mcq.ans) { b.classList.add("yes"); document.querySelectorAll("#mq button").forEach(o => o.disabled = true); $("hint2").textContent = "";
+        $("nx").classList.remove("hidden"); $("nx").scrollIntoView({ behavior:"smooth" }); }
+      else { b.classList.add("no"); b.disabled = true; $("hint2").textContent = x.mcq.hint; }
+    });
+    $("nx").onclick = next;
+  }
+
+  // ---- 정리표 ----
+  function table() {
+    const same = R.side === "1년" ? "송시열(서인)" : "허목(남인)";
+    const myView = R.side === "1년" ? "사대부의 예법대로 둘째 아들" : "왕이니 맏아들처럼";
+    frame(`<div class="task"><b>정리.</b> 나의 의견서와 두 사람의 주장을 나란히 비교해 봅시다.</div>
+      <div style="overflow-x:auto"><table class="cmp"><tr><th></th><th class="mine">나의 의견서</th><th>송시열 (서인)</th><th>허목 (남인)</th></tr>
+        <tr><td>결론</td><td class="mine"><b>${esc(R.side)}</b></td><td><b>1년</b></td><td><b>3년</b></td></tr>
+        <tr><td>효종을 보는 눈</td><td class="mine">${esc(myView)}</td><td>맏아들이 아닌 둘째 이하 아들 (서자)</td><td>둘째지만 대를 이은 맏아들 (장자)</td></tr>
+        <tr><td>이유·근거</td><td class="mine">${esc(R.reason)}</td><td>둘째 아들부터는 임금의 친동생이라도 서자라 부른다 (예서 풀이)</td><td>효종이 이미 종묘를 이었다 (대를 이은 장자)</td></tr>
+        <tr><td>더 중요하게 본 것</td><td class="mine">?</td><td>왕실도 사대부와 같은 예의 원칙</td><td>왕에게는 왕에 맞는 예</td></tr></table></div>
+      <div class="feedback">{이름}의 의견서(<b>${esc(R.side)}</b>)는 <b>${esc(same)}</b>과 같은 결론입니다.<br>
+        <span style="color:#cfe8d2">결론이 같아도 이유는 다를 수 있습니다. 내가 쓴 이유는 ${esc(same.slice(0, 3))}의 근거와 같은가요, 다른가요? 표의 <b>?</b> 칸에 들어갈 말은 무엇일까요?</span></div>
+      <button class="primary" id="nx">다음 ▶</button>`.replaceAll("{이름}", esc(NAME)), null);
+    $("nx").onclick = next;
+  }
+
+  // ---- 토론: 반대쪽 인물이 내 이유를 인용해 반박 → 2번 주고받기 ----
+  function debate() {
+    const who = R.opponent, D = DEBATE[who], used = []; let round = 0;
+    view = { bg:"yesong", cast:[who], music:"debate" };
+    const line0 = `공은 "${firstSentence(R.reason)}"라고 하였소? ${D.open}`;
+    const KEYS = who === "송시열" ? ["왕", "종묘", "대를 이음", "장자", "정통", "경전"] : ["둘째 아들", "서자", "집안의 순서", "나라의 법", "사대부와 같은 예", "경전"];
+    R.chat = [{ who, t:line0 }];
+    const render = () => {
+      frame(`<div class="recon">⚠ 실록에 남은 ${who}의 주장을 바탕으로 재구성한 대화입니다</div>
+        <div class="chat">${R.chat.map(c => `<div class="bub ${c.who === NAME ? "mine" : "them"}"><span class="nm">${esc(c.who)}</span>${esc(c.t)}</div>`).join("")}</div>
+        ${round < 2 ? `<div class="chipnote">${round === 0 ? `${who}의 말에 반박해 보세요. 왜 내 생각이 더 맞는지 한두 문장으로.` : "한 번 더! 마지막으로 하고 싶은 말을 써 보세요."}</div>
+          <div class="chips">${KEYS.map(k => `<button data-k="${k}">#${k}</button>`).join("")}</div>
+          <div class="sendrow"><input id="say" maxlength="150"><button id="send">보내기</button></div>
+          <div class="warn" id="warn"></div>` : `<button class="primary" id="nx">토론 마치기 ▶</button>`}`, R.chat[R.chat.length - 1].who === NAME ? NAME : who);
+      document.querySelector(".chat").lastElementChild.scrollIntoView({ block:"nearest" });
+      document.querySelectorAll(".chips button").forEach(b => b.onclick = () => { const s = $("say"); s.value = (s.value.trim() ? s.value.trim() + " " : "") + b.dataset.k; s.focus(); });
+      if (round < 2) {
+        const send = () => { const t = $("say").value.trim(); if (t.length < 5) { $("warn").textContent = "조금 더 써 주세요 (5자 이상)"; return; }
+          R.chat.push({ who:NAME, t }); log(NAME, t); round++;
+          const reply = round < 2 ? debateReply(who, t, used) : D.close;
+          render();
+          setTimeout(() => { R.chat.push({ who, t:reply }); log(who, reply); render(); }, 700);
+        };
+        $("send").onclick = send; $("say").onkeydown = e => { if (e.key === "Enter" && !e.isComposing) send(); };
+      } else $("nx").onclick = () => { view = { bg:"court", cast:[] }; next(); };
+    };
+    log(who, line0); render();
+  }
+
+  // ---- 내용 확인 문제: 첫 시도 정답만 점수. 틀리면 해설을 보고 다시 고른다 ----
+  function quiz(x) {
+    const total = SCRIPT.filter(s => s.k === "quiz").length, no = Object.keys(R.quiz).length + 1;
+    let tries = 0;
+    frame(`<div class="task"><div style="font-size:14px;color:#ffd9a0;margin-bottom:2px"><b>✅ 내용 확인 ${no} / ${total}</b></div>${x.q}</div>
+      <div class="col" id="qo">${x.opts.map((o, i) => `<button data-o="${i}">${"①②③④"[i]} ${esc(o)}</button>`).join("")}</div>
+      <div class="col" id="qfb"></div>
+      <button class="primary hidden" id="nx">다음 ▶</button>`, null);
+    document.querySelectorAll("#qo button").forEach(b => b.onclick = () => {
+      tries++;
+      if (+b.dataset.o === x.ans) {
+        if (!(x.id in R.quiz)) R.quiz[x.id] = tries === 1;
+        b.classList.add("yes"); document.querySelectorAll("#qo button").forEach(o => o.disabled = true);
+        $("qfb").innerHTML = `<div class="feedback"><h4>${tries === 1 ? "✔ 정답입니다!" : "✔ 맞았습니다 (다시 풀어서 정답)"}</h4>${x.explain}</div>`;
+        log("", `[내용 확인] ${x.id}: ${tries === 1 ? "첫 시도 정답" : "다시 풀어서 정답"}`);
+        $("nx").classList.remove("hidden"); $("nx").scrollIntoView({ behavior:"smooth" });
+      } else {
+        if (!(x.id in R.quiz)) R.quiz[x.id] = false;
+        b.classList.add("no"); b.disabled = true;
+        $("qfb").innerHTML = `<div class="warn">아쉬워요. 앞에서 읽은 내용을 떠올려 다시 골라 보세요.</div>`;
+      }
+    });
+    $("nx").onclick = next;
+  }
+
+  // ---- 판단 쓰기 ----
+  function judge() {
+    view = { bg:"court", cast:[] };
+    frame(`<div class="task"><b>마지막 질문.</b> 예송은 정말 '쓸데없는 옷 싸움'이었을까요?</div>
+      <div class="source" style="font-size:16px;line-height:1.8"><div class="who2">일제 강점기, 일본 학자들의 주장</div>
+        "조선 사람들은 원래 편을 갈라 싸우기를 좋아한다. 예송도 상복을 몇 년 입느냐 같은 쓸데없는 일로 다툰 것일 뿐이다."
+        <div class="src">이런 주장을 ${rich("[[당파성론]]")}이라고 합니다</div></div>
+      <div class="chipnote">오늘 찾은 것을 떠올려 보세요 (눌러서 펼치기)</div>
+      <details style="color:var(--dim);border-color:var(--line)"><summary style="color:var(--ink)">💡 생각 도움 카드 3장</summary>
+        ① 허목과 송시열은 모두 <b>예서(경전)</b>의 풀이를 근거로 들었고, 정태화와 도신징은 <b>나라의 법</b>을 근거로 들었다.<br>
+        ② 상복 기간은 <b>효종을 정통 맏아들로 보느냐</b>, 곧 왕의 정통성과 이어진 문제였다.<br>
+        ③ 그러나 논쟁이 이어지며 <b>어느 붕당이 권력을 잡느냐</b>의 다툼으로도 번졌다.</details>
+      <div class="frame">나는 예송이 <input id="ja" maxlength="60">였다고 생각한다. 왜냐하면
+        <textarea id="jb" maxlength="300"></textarea></div>
+      <div class="chipnote">오늘 읽은 사료를 근거로 써 보세요.</div>
+      <div class="warn" id="warn"></div>
+      <button class="primary" id="send" disabled>판단 제출하고 결과 보기</button>`, null);
+    const check = () => { $("send").disabled = !($("ja").value.trim().length >= 2 && $("jb").value.trim().length >= 10); };
+    $("ja").oninput = $("jb").oninput = check;
+    $("send").onclick = () => { R.judge = { a:$("ja").value.trim().replace(/(였다|이었다|이다|\.)+$/, ""), b:$("jb").value.trim() };
+      log(NAME, `판단: 나는 예송이 ${R.judge.a}였다고 생각한다. 왜냐하면 ${R.judge.b}`); result(); };
+  }
+
+  // ---- 결과: 패들렛에 붙일 글 ----
+  function result() {
+    music(BGM.result);
+    const opp = R.opponent, other = DEBATE[opp];
+    const qIds = SCRIPT.filter(s => s.k === "quiz").map(s => s.id);
+    const qScore = qIds.filter(id => R.quiz[id]).length, qWrong = qIds.filter(id => !R.quiz[id]);
+    const qLine = `내용 확인 ${qScore} / ${qIds.length} (첫 시도 정답)${qWrong.length ? ` · 틀린 문항: ${qWrong.join(", ")}` : " · 모두 정답"}`;
+    // 나의 당파: 기해예송 의견서의 결론 기준 (1년 = 송시열 등 서인, 3년 = 허목 등 남인)
+    const party = R.side === "1년" ? "서인" : "남인", partyWho = R.side === "1년" ? "송시열" : "허목";
+    const partyLine = `나의 당파: ${party} 계열 (기해예송 의견서에서 ${R.side}을 주장 → ${partyWho} 등 ${party}과 같은 결론)`;
+    const text = [
+      `[예송 어전회의] ${NAME}`,
+      `■ ${qLine}`,
+      `■ ${partyLine}`,
+      ``,
+      `■ 나의 의견서`,
+      `나는 상복을 ${R.side} 동안 입는 게 맞다고 생각한다. 왜냐하면 ${R.reason}`,
+      ``,
+      `■ 사료에서 찾은 주장`,
+      `· 허목(남인): 3년. 효종은 둘째지만 대를 이은 장자 — ${R.src["허목"] || ""}`,
+      `· 송시열(서인): 1년. 효종은 맏아들이 아닌 서자(둘째 이하 아들) — ${R.src["송시열"] || ""}`,
+      ``,
+      `■ ${opp}(${other.party}, ${other.side})와의 토론`,
+      ...R.chat.map(c => `${c.who === NAME ? "나" : c.who}: ${c.t}`),
+      ``,
+      `■ 도신징이 찾은 모순`,
+      `1659년에는 "국조 전례에 따른다"며 1년, 1674년에는 같은 국조 전례에서 둘째 며느리의 9개월을 골랐다. 효종을 15년 전엔 맏아들 자리로, 이번엔 둘째로 대한 셈이다.`,
+      ``,
+      `■ 예송에 대한 나의 판단`,
+      `나는 예송이 ${R.judge.a}였다고 생각한다. 왜냐하면 ${R.judge.b}`,
+    ].join("\n");
+    app.innerHTML = `<h2>${esc(NAME)} 공의 의견서 기록</h2>
+      <div class="card"><h3>내용 확인</h3><b style="font-size:22px">${qScore} / ${qIds.length}</b> <span class="note">첫 시도에 맞힌 문항 수</span>
+        ${qWrong.length ? `<div class="note" style="margin-top:4px">다시 볼 문항: ${esc(qWrong.join(", "))}</div>` : `<div class="note" style="margin-top:4px">모두 첫 시도에 맞혔습니다!</div>`}</div>
+      <div class="card"><h3>나의 당파</h3><b style="font-size:22px">${party} 계열</b>
+        <div class="note" style="margin-top:4px">기해예송 의견서에서 <b>${esc(R.side)}</b>을 주장했습니다. ${partyWho} 등 ${party}과 같은 결론입니다.</div></div>
+      <div class="card"><h3>나의 의견서</h3>나는 상복을 <b>${esc(R.side)}</b> 동안 입는 게 맞다고 생각한다. 왜냐하면 ${esc(R.reason)}</div>
+      <div class="card"><h3>사료에서 찾은 주장</h3>· <b>허목(남인) 3년</b> — ${esc(R.src["허목"] || "")}<br>· <b>송시열(서인) 1년</b> — ${esc(R.src["송시열"] || "")}</div>
+      <div class="card"><h3>${esc(opp)}와의 토론</h3>${R.chat.map(c => `<div><b>${c.who === NAME ? "나" : esc(c.who)}</b>: ${esc(c.t)}</div>`).join("")}
+        <div class="note" style="margin-top:6px">실록에 남은 주장을 바탕으로 재구성한 대화입니다.</div></div>
+      <div class="card"><h3>도신징이 찾은 모순</h3>1659년에는 "국조 전례에 따른다"며 1년 → 1674년에는 같은 국조 전례에서 둘째 며느리의 9개월. 효종을 15년 전엔 맏아들 자리로, 이번엔 둘째로 대한 셈이다.</div>
+      <div class="card"><h3>예송에 대한 나의 판단</h3>나는 예송이 <b>${esc(R.judge.a)}</b>였다고 생각한다. 왜냐하면 ${esc(R.judge.b)}</div>
+      <button class="primary" id="cp">📋 패들렛에 붙일 글 복사하기</button>
+      <textarea id="ta" class="hidden" readonly style="min-height:240px;font-size:14px"></textarea>
+      <div class="note">복사한 뒤 패들렛에 새 게시물을 만들고 붙여 넣으세요. 제목은 이름으로!</div>
+      <button id="re">처음부터 다시</button>`;
+    window.scrollTo({ top:0 });
+    $("cp").onclick = async () => {
+      try { await navigator.clipboard.writeText(text); $("cp").textContent = "✔ 복사했습니다! 패들렛에 붙여 넣으세요"; }
+      catch { const ta = $("ta"); ta.value = text; ta.classList.remove("hidden"); ta.select(); $("cp").textContent = "아래 글을 길게 눌러 복사하세요"; }
+    };
+    $("re").onclick = () => { fadeTo(0, 300, () => player.pause()); nowTrack = null; start(); };
+  }
+
+  start();
+}
+</script>
+</body>
+</html>
